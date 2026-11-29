@@ -167,7 +167,7 @@ function mapBackendEvent(d: any, paidTicketsMap: Record<number, number> = {}): E
 
 export const AgendaContent: React.FC = () => {
   const [events, setEvents] = useState<EventItem[]>([]);
-  const [activeTab, setActiveTab] = useState<'all' | 'active' | 'pending'>('all');
+  const [activeTab, setActiveTab] = useState<'all' | 'pending'>('all');
   const [isLoading, setIsLoading] = useState(true);
   const [isFetching, setIsFetching] = useState(false); // polling silent
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -530,7 +530,6 @@ export const AgendaContent: React.FC = () => {
       (e.status as string) === 'Pending';
     const isRej = e.status === 'Ditolak' || e.status_approval === 'rejected';
     if (activeTab === 'pending') return isPend;
-    if (activeTab === 'active') return !isPend && !isRej;
     return true;
   });
 
@@ -588,26 +587,6 @@ export const AgendaContent: React.FC = () => {
           }`}
         >
           Semua Acara ({events.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('active')}
-          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-            activeTab === 'active'
-              ? 'bg-brand-maroon text-white shadow-sm'
-              : 'bg-brand-cream-card text-brand-muted hover:text-brand-text'
-          }`}
-        >
-          Aktif &amp; Terjadwal (
-          {
-            events.filter(
-              (e) =>
-                e.status !== 'Menunggu Persetujuan' &&
-                e.status !== 'Pending' &&
-                e.status !== 'Ditolak'
-            ).length
-          }
-          )
         </button>
         <button
           type="button"

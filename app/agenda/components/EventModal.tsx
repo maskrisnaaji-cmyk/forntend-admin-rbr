@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { Ticket, ImageUp } from 'lucide-react';
+import { ImageUp } from 'lucide-react';
 import { AdminModal } from '@/components/ui/AdminModal';
 import { EventItem } from './types';
 import { normalizeDateToISO } from '@/lib/formatDate';
@@ -100,14 +100,7 @@ export const EventModal: React.FC<EventModalProps> = ({
     <AdminModal
       isOpen={isOpen}
       onClose={onClose}
-      title={
-        <span className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-maroon/10 text-brand-maroon shrink-0">
-            <Ticket size={15} />
-          </span>
-          <span>{isEditing ? 'Edit Event' : 'Tambah Event Baru'}</span>
-        </span>
-      }
+      title={isEditing ? 'Edit Event' : 'Tambah Event Baru'}
       subtitle={isEditing ? 'Perbarui jadwal, kuota, atau rincian tiket acara' : 'Buat jadwal acara dan reservasi tiket budaya baru'}
       size="xl"
       footer={
