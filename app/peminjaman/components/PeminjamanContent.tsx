@@ -65,6 +65,11 @@ export const PeminjamanContent: React.FC = () => {
 
   useEffect(() => {
     fetchLoans();
+    const refreshTimer = window.setInterval(() => {
+      fetchLoans();
+    }, 5000);
+
+    return () => window.clearInterval(refreshTimer);
   }, [fetchLoans]);
 
   const updateLoan = async (id: number, action: 'approve_request' | 'reject_request' | 'approve_extension' | 'reject_extension' | 'return') => {
