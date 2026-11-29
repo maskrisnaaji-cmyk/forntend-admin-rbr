@@ -63,7 +63,7 @@ export const OrderQueue: React.FC<OrderQueueProps> = ({
                   : tab === 'menunggu'
                   ? 'Menunggu Bayar'
                   : tab === 'disiapkan'
-                  ? 'Disiapkan'
+                  ? 'Sedang Disiapkan'
                   : 'Selesai'}
               </button>
             ))}
@@ -175,7 +175,7 @@ export const OrderQueue: React.FC<OrderQueueProps> = ({
                 {/* Badge order_status dapur */}
                 {order.status === 'disiapkan' && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-700">
-                    <Clock size={12} /> Disiapkan
+                    <Clock size={12} /> Sedang Disiapkan
                   </span>
                 )}
                 {order.status === 'menunggu' && (
@@ -212,7 +212,11 @@ export const OrderQueue: React.FC<OrderQueueProps> = ({
                   title="Klik untuk ubah tahapan status pesanan dapur"
                   className="rounded-xl border border-brand-cream-accent bg-brand-cream-card px-3 py-1.5 text-xs font-bold text-brand-text hover:bg-brand-cream-accent transition-colors cursor-pointer"
                 >
-                  Update Dapur
+                  {order.status === 'menunggu'
+                    ? 'Mulai Siapkan'
+                    : order.status === 'disiapkan'
+                    ? 'Tandai Selesai'
+                    : 'Buka Lagi'}
                 </button>
 
                 <button

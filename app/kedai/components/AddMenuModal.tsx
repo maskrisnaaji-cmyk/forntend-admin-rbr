@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { Coffee, ImageUp, Trash2 } from 'lucide-react';
+import { ImageUp, Trash2 } from 'lucide-react';
 import { AdminModal } from '@/components/ui/AdminModal';
 import { MenuCategory, MenuItem, MenuStatus } from './types';
 
@@ -52,14 +52,7 @@ export const AddMenuModal: React.FC<AddMenuModalProps> = ({
       <AdminModal
         isOpen={isOpen}
         onClose={onClose}
-        title={
-          <span className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-maroon/10 text-brand-maroon shrink-0">
-              <Coffee size={15} />
-            </span>
-            <span>{isEditing ? 'Edit Menu Kedai' : 'Tambah Menu Baru'}</span>
-          </span>
-        }
+        title={isEditing ? 'Edit Menu Kedai' : 'Tambah Menu Baru'}
         subtitle={isEditing ? 'Sesuaikan data menu, harga, kategori, atau foto menu' : 'Tambahkan item minuman atau kudapan baru ke katalog kedai'}
         size="lg"
         footer={

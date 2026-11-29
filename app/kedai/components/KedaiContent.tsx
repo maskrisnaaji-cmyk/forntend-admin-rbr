@@ -23,7 +23,7 @@ const ORDER_POLL_INTERVAL_MS = 5000;
 /** Mapping row dari backend → OrderItem UI
  *  Mendukung nilai order_status/status dari backend:
  *  - 'menunggu' | 'pending' | 'unpaid' | 'menunggu bayar' → 'menunggu'
- *  - 'disiapkan' | 'sedang diproses' | 'processing' | 'paid' | 'diproses' → 'disiapkan'
+ *  - 'disiapkan' | 'sedang disiapkan' | 'sedang diproses' | 'processing' | 'paid' | 'diproses' → 'disiapkan'
  *  - 'selesai' | 'completed' | 'done' | 'sukses' | 'success' → 'selesai'
  */
 function mapOrderRow(d: any): OrderItem {
@@ -31,6 +31,8 @@ function mapOrderRow(d: any): OrderItem {
   let status: OrderStatus = 'menunggu';
   if (
     statusRaw === 'disiapkan' ||
+    statusRaw === 'sedang disiapkan' ||
+    statusRaw === 'sedang dipersiapkan' ||
     statusRaw === 'sedang diproses' ||
     statusRaw === 'diproses' ||
     statusRaw === 'processing' ||
@@ -206,11 +208,12 @@ export const KedaiContent: React.FC = () => {
     );
 
     try {
-      await fetch(`${BACKEND_URL}/api/kedai/orders/${orderId}/status`, {
+      const response = await fetch(`${BACKEND_URL}/api/kedai/orders/${orderId}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ order_status: nextStatus }),
       });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
       // Re-fetch setelah update agar data sinkron
       fetchOrders(true);
     } catch (e) {

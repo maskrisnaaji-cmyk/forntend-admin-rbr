@@ -105,7 +105,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({
                 className="w-full rounded-xl border border-brand-cream-accent p-2.5 text-xs focus:border-brand-maroon focus:outline-none bg-white"
               >
                 <option value="menunggu">Menunggu Bayar</option>
-                <option value="disiapkan">Disiapkan Barista</option>
+                <option value="disiapkan">Sedang Disiapkan Barista</option>
                 <option value="selesai">Selesai</option>
               </select>
             </div>
