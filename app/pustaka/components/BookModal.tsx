@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { BookOpen, ImageUp } from 'lucide-react';
+import { BookOpen, ImageUp, FileText, ExternalLink, X } from 'lucide-react';
 import { AdminModal } from '@/components/ui/AdminModal';
 import { BookItem } from './types';
 
@@ -10,10 +10,12 @@ interface BookModalProps {
   isEditing: boolean;
   currentBook: Partial<BookItem>;
   coverPreview: string;
+  selectedPdfFile?: File | null;
   isUploading?: boolean;
   onClose: () => void;
   onChange: (updated: Partial<BookItem>) => void;
   onCoverChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onPdfChange: (file: File | null) => void;
   onSubmit: (e: React.FormEvent) => void;
 }
 
@@ -22,13 +24,17 @@ export const BookModal: React.FC<BookModalProps> = ({
   isEditing,
   currentBook,
   coverPreview,
+  selectedPdfFile = null,
   isUploading = false,
   onClose,
   onChange,
   onCoverChange,
+  onPdfChange,
   onSubmit,
 }) => {
   if (!isOpen) return null;
+
+  const currentPdfUrl = currentBook.efaksimili_url || currentBook.digital_url || '';
 
   return (
     <AdminModal
@@ -149,18 +155,127 @@ export const BookModal: React.FC<BookModalProps> = ({
           </div>
         </div>
 
-        {/* Link E-Faksimili */}
-        <div>
-          <label className="mb-1 block font-semibold text-brand-text">
-            Link E-Faksimili
-          </label>
-          <input
-            type="url"
-            value={currentBook.digital_url || ''}
-            onChange={(e) => onChange({ digital_url: e.target.value })}
-            className="w-full rounded-xl border border-brand-cream-accent p-2.5 text-xs focus:border-brand-maroon focus:outline-none"
-            placeholder="Contoh: https://example.com/dokumen-faksimili.pdf"
-          />
+        {/* Dokumen PDF E-Faksimili */}
+        <div className="rounded-xl border border-brand-cream-accent bg-brand-cream-card/40 p-3 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <label className="font-semibold text-brand-text flex items-center gap-1.5">
+              <FileText size={14} className="text-brand-maroon" />
+              <span>Dokumen PDF E-Faksimili</span>
+            </label>
+            {Boolean(currentPdfUrl) && (
+              <a
+                href={currentPdfUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-maroon hover:underline"
+                title="Buka pratinjau dokumen PDF di tab baru"
+              >
+                <ExternalLink size={12} />
+                <span>Pratinjau PDF</span>
+              </a>
+            )}
+          </div>
+
+          {/* Input File PDF */}
+          <div>
+            <label
+              htmlFor="efaksimili-pdf-upload"
+              className={`flex w-full cursor-pointer items-center justify-between rounded-xl border border-dashed px-3 py-2.5 transition-colors ${
+                selectedPdfFile
+                  ? 'border-emerald-500 bg-emerald-50/50 text-emerald-950'
+                  : 'border-brand-cream-accent bg-white hover:border-brand-maroon hover:bg-rose-50/20'
+              }`}
+            >
+              <div className="flex items-center gap-2.5 overflow-hidden">
+                <div
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                    selectedPdfFile ? 'bg-emerald-100 text-emerald-700' : 'bg-brand-maroon/10 text-brand-maroon'
+                  }`}
+                >
+                  <FileText size={16} />
+                </div>
+                <div className="truncate text-left">
+                  {selectedPdfFile ? (
+                    <div>
+                      <p className="truncate text-xs font-bold text-emerald-900">
+                        {selectedPdfFile.name}
+                      </p>
+                      <p className="text-[10px] text-emerald-700 font-medium">
+                        {(selectedPdfFile.size / (1024 * 1024)).toFixed(2)} MB • File PDF terpilih
+                      </p>
+                    </div>
+                  ) : (
+                    <div>
+                      <p className="text-xs font-semibold text-brand-text">
+                        Unggah File PDF E-Faksimili
+                      </p>
+                      <p className="text-[10px] text-brand-muted">Maksimal 10 MB (format application/pdf)</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0 ml-2">
+                {selectedPdfFile ? (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onPdfChange(null);
+                    }}
+                    className="p-1 rounded-md text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                    title="Hapus pilihan file PDF"
+                  >
+                    <X size={15} />
+                  </button>
+                ) : (
+                  <span className="rounded-lg bg-stone-100 px-2.5 py-1 text-[10px] font-semibold text-stone-600 hover:bg-stone-200">
+                    Pilih File PDF
+                  </span>
+                )}
+              </div>
+              <input
+                id="efaksimili-pdf-upload"
+                type="file"
+                accept="application/pdf"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0] || null;
+                  if (file) {
+                    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+                    if (!isPdf) {
+                      alert('Hanya file dokumen format PDF yang diperbolehkan.');
+                      e.target.value = '';
+                      return;
+                    }
+                    if (file.size > 10 * 1024 * 1024) {
+                      alert('Ukuran file PDF maksimal 10 MB.');
+                      e.target.value = '';
+                      return;
+                    }
+                  }
+                  onPdfChange(file);
+                }}
+              />
+            </label>
+          </div>
+
+          {/* Atau Masukkan Tautan URL Manual */}
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-[10px] font-medium text-brand-muted">
+                Atau tautan URL E-Faksimili (opsional):
+              </span>
+            </div>
+            <input
+              type="url"
+              value={currentPdfUrl}
+              onChange={(e) => onChange({ efaksimili_url: e.target.value, digital_url: e.target.value })}
+              className="w-full rounded-xl border border-brand-cream-accent bg-white p-2.5 text-xs focus:border-brand-maroon focus:outline-none"
+              placeholder="Contoh: https://example.com/dokumen-faksimili.pdf"
+            />
+          </div>
         </div>
 
         {/* Upload Sampul Buku */}

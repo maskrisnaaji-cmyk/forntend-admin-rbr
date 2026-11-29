@@ -7,6 +7,7 @@ import { BookSearchToolbar } from './BookSearchToolbar';
 import { BookTable } from './BookTable';
 import { BookModal } from './BookModal';
 import { DeleteBookModal } from './DeleteBookModal';
+import { getBooks, saveBook, deleteBook } from '@/lib/services/bookService';
 
 export const PustakaContent: React.FC = () => {
   const [books, setBooks] = useState<BookItem[]>([
@@ -30,10 +31,12 @@ export const PustakaContent: React.FC = () => {
     borrower: '-',
     coverImage: '',
     digital_url: '',
+    efaksimili_url: '',
   });
 
   const [coverPreview, setCoverPreview] = useState<string>('');
   const [selectedCoverFile, setSelectedCoverFile] = useState<File | null>(null);
+  const [selectedPdfFile, setSelectedPdfFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState<boolean>(false);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
 
@@ -48,6 +51,7 @@ export const PustakaContent: React.FC = () => {
   const handleOpenCreate = () => {
     setIsEditing(false);
     setSelectedCoverFile(null);
+    setSelectedPdfFile(null);
     const nextCode = `NSS-${String(books.length + 1).padStart(3, '0')}`;
     setCurrentBook({
       code: nextCode,
@@ -57,6 +61,7 @@ export const PustakaContent: React.FC = () => {
       borrower: '-',
       coverImage: '',
       digital_url: '',
+      efaksimili_url: '',
     });
     setCoverPreview('');
     setFormModalOpen(true);
@@ -65,7 +70,12 @@ export const PustakaContent: React.FC = () => {
   const handleOpenEdit = (buku: BookItem) => {
     setIsEditing(true);
     setSelectedCoverFile(null);
-    setCurrentBook(buku);
+    setSelectedPdfFile(null);
+    setCurrentBook({
+      ...buku,
+      efaksimili_url: buku.efaksimili_url || buku.digital_url || '',
+      digital_url: buku.efaksimili_url || buku.digital_url || '',
+    });
     setCoverPreview(buku.coverImage || '');
     setFormModalOpen(true);
   };
@@ -74,30 +84,9 @@ export const PustakaContent: React.FC = () => {
   const fetchBooksFromBackend = async () => {
     try {
       setIsRefreshing(true);
-      const res = await fetch('http://localhost:5000/api/books');
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
-          const mapped: BookItem[] = data.map((d: any) => {
-            const rawStatus = (d.status || '').trim();
-            const isAvailable =
-              !rawStatus ||
-              rawStatus.toUpperCase() === 'TERSEDIA' ||
-              rawStatus.toLowerCase().includes('tersedia');
-            const status = isAvailable ? 'TERSEDIA' : 'DIPINJAM';
-
-            return {
-              code: d.code || `NSS-${String(d.id).padStart(3, '0')}`,
-              title: d.title || '',
-              category: d.category || 'Naskah Kuno',
-              status,
-              borrower: isAvailable ? '-' : (d.borrower && d.borrower !== '-' ? d.borrower : 'Anggota'),
-              coverImage: d.cover_image || d.image || d.imageUrl || '',
-              digital_url: d.digital_url || d.digitalUrl || '',
-            };
-          });
-          setBooks(mapped);
-        }
+      const mapped = await getBooks();
+      if (mapped.length > 0) {
+        setBooks(mapped);
       }
     } catch (e) {
       console.warn('Backend books offline, using local state:', e);
@@ -190,37 +179,21 @@ export const PustakaContent: React.FC = () => {
     const saveBorrower = isAvail ? '-' : (currentBook.borrower && currentBook.borrower !== '-' ? currentBook.borrower : 'Anggota Pustaka');
 
     try {
-      if (isEditing) {
-        await fetch(`http://localhost:5000/api/books/${currentBook.code}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            code: currentBook.code,
-            title: currentBook.title,
-            category: currentBook.category,
-            status: saveStatus,
-            borrower: saveBorrower,
-            cover_image: finalCoverUrl,
-            digital_url: currentBook.digital_url || '',
-          }),
-        });
-      } else {
-        await fetch('http://localhost:5000/api/books', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            code: currentBook.code,
-            title: currentBook.title,
-            category: currentBook.category,
-            status: saveStatus,
-            borrower: saveBorrower,
-            cover_image: finalCoverUrl,
-            digital_url: currentBook.digital_url || '',
-          }),
-        });
-      }
-      fetchBooksFromBackend();
-    } catch (e) {
+      await saveBook(
+        {
+          code: currentBook.code,
+          title: currentBook.title,
+          category: currentBook.category || 'Naskah Kuno',
+          status: saveStatus,
+          borrower: saveBorrower,
+          coverImage: finalCoverUrl,
+          efaksimili_url: currentBook.efaksimili_url || currentBook.digital_url || '',
+          pdfFile: selectedPdfFile,
+        },
+        isEditing
+      );
+      await fetchBooksFromBackend();
+    } catch (e: any) {
       console.error('Gagal sync buku ke backend:', e);
       if (isEditing) {
         setBooks((prev) =>
@@ -239,11 +212,13 @@ export const PustakaContent: React.FC = () => {
           borrower: saveBorrower,
           coverImage: finalCoverUrl,
           digital_url: currentBook.digital_url || '',
+          efaksimili_url: currentBook.efaksimili_url || currentBook.digital_url || '',
         };
         setBooks((prev) => [newBook, ...prev]);
       }
     }
     setSelectedCoverFile(null);
+    setSelectedPdfFile(null);
     setFormModalOpen(false);
   };
 
@@ -255,10 +230,8 @@ export const PustakaContent: React.FC = () => {
   const handleConfirmDelete = async () => {
     if (bookToDelete) {
       try {
-        await fetch(`http://localhost:5000/api/books/${bookToDelete.code}`, {
-          method: 'DELETE',
-        });
-        fetchBooksFromBackend();
+        await deleteBook(bookToDelete.code);
+        await fetchBooksFromBackend();
       } catch (e) {
         console.warn('Gagal hapus buku di backend:', e);
         setBooks((prev) => prev.filter((b) => b.code !== bookToDelete.code));
@@ -332,10 +305,12 @@ export const PustakaContent: React.FC = () => {
           isEditing={isEditing}
           currentBook={currentBook}
           coverPreview={coverPreview}
+          selectedPdfFile={selectedPdfFile}
           isUploading={isUploading}
           onClose={() => setFormModalOpen(false)}
           onChange={(upd) => setCurrentBook((prev) => ({ ...prev, ...upd }))}
           onCoverChange={handleCoverChange}
+          onPdfChange={setSelectedPdfFile}
           onSubmit={handleSaveBook}
         />
       )}

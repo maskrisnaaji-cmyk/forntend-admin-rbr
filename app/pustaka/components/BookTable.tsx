@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { Trash2, BookOpen } from 'lucide-react';
+import { Trash2, BookOpen, FileText } from 'lucide-react';
 import { BookItem } from './types';
 
 interface BookTableProps {
@@ -75,7 +75,21 @@ export const BookTable: React.FC<BookTableProps> = ({ books, onEdit, onDelete })
                   </div>
                 </td>
                 <td className="py-3.5 px-2 font-bold text-brand-maroon">{buku.code}</td>
-                <td className="py-3.5 px-2 font-semibold text-brand-text">{buku.title}</td>
+                <td className="py-3.5 px-2">
+                  <div className="font-semibold text-brand-text">{buku.title}</div>
+                  {(buku.efaksimili_url || buku.digital_url) && (
+                    <a
+                      href={buku.efaksimili_url || buku.digital_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[10px] text-brand-maroon hover:underline mt-0.5"
+                      title="Buka dokumen E-Faksimili"
+                    >
+                      <FileText size={10} />
+                      <span>E-Faksimili</span>
+                    </a>
+                  )}
+                </td>
                 <td className="py-3.5 px-2 text-brand-muted">{buku.category}</td>
                 <td className="py-3.5 px-2">
                   <span
