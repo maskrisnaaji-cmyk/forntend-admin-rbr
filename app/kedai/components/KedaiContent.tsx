@@ -16,6 +16,7 @@ import { AddMenuModal } from './AddMenuModal';
 import { OrderQueue } from './OrderQueue';
 import { OrderModal } from './OrderModal';
 import { PaymentDetailModal } from './PaymentDetailModal';
+import { TableManagement } from './TableManagement';
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000';
 const ORDER_POLL_INTERVAL_MS = 5000;
@@ -94,7 +95,7 @@ function mapOrderRow(d: any): OrderItem {
 
 export const KedaiContent: React.FC = () => {
   // 1. SUB-TAB SWITCHER STATE
-  const [activeSubTab, setActiveSubTab] = useState<'antrean' | 'katalog'>('antrean');
+  const [activeSubTab, setActiveSubTab] = useState<'antrean' | 'katalog' | 'meja'>('antrean');
 
   // ----------------------------------------------------
   // ORDER STATE & HANDLERS (connected to backend)
@@ -655,7 +656,7 @@ export const KedaiContent: React.FC = () => {
           <p className="text-xs text-brand-muted">
             {activeSubTab === 'antrean'
               ? 'Pantau antrean pesanan dapur dan status pembayaran secara real-time'
-              : 'Kelola katalog menu kedai, harga, kategori minuman & camilan nusantara, dan status stok'}
+            : activeSubTab === 'katalog' ? 'Kelola katalog menu kedai, harga, kategori minuman & camilan nusantara, dan status stok' : 'Atur meja kedai dan pantau status ketersediaannya secara real-time'}
           </p>
         </div>
 
@@ -684,7 +685,7 @@ export const KedaiContent: React.FC = () => {
               <span>Buat Pesanan Baru</span>
             </button>
           </div>
-        ) : (
+        ) : activeSubTab === 'katalog' ? (
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -703,7 +704,7 @@ export const KedaiContent: React.FC = () => {
               <span>Tambah Menu Baru</span>
             </button>
           </div>
-        )}
+        ) : null}
       </header>
 
       {/* 1. SUB-TAB SWITCHER NAVIGATION (delay 100ms) */}
@@ -750,6 +751,10 @@ export const KedaiContent: React.FC = () => {
           >
             {menuItems.length}
           </span>
+        </button>
+
+        <button type="button" onClick={() => setActiveSubTab('meja')} className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all cursor-pointer ${activeSubTab === 'meja' ? 'bg-brand-maroon text-white shadow' : 'bg-white text-brand-muted border border-brand-cream-accent hover:text-brand-text'}`}>
+          <span>⚙️</span><span>Pengaturan Meja</span>
         </button>
       </nav>
 
@@ -804,6 +809,8 @@ export const KedaiContent: React.FC = () => {
           />
         </section>
       )}
+
+      {activeSubTab === 'meja' && <TableManagement />}
 
       {/* ORDER MODALS */}
       <OrderModal
