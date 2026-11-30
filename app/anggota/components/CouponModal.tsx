@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { Percent, Banknote, ShieldCheck, Users, Loader2 } from 'lucide-react';
+import { Percent, Banknote, ShieldCheck, Users, Loader2, Coffee, CalendarDays } from 'lucide-react';
 import { AdminModal } from '@/components/ui/AdminModal';
 import { CouponFormData } from './types';
 
@@ -9,6 +9,7 @@ interface CouponModalProps {
   isOpen: boolean;
   formData: CouponFormData;
   isSubmitting?: boolean;
+  isEditing?: boolean;
   onClose: () => void;
   onChange: (updated: Partial<CouponFormData>) => void;
   onSubmit: (e: React.FormEvent) => void;
@@ -18,6 +19,7 @@ export const CouponModal: React.FC<CouponModalProps> = ({
   isOpen,
   formData,
   isSubmitting = false,
+  isEditing = false,
   onClose,
   onChange,
   onSubmit,
@@ -33,7 +35,7 @@ export const CouponModal: React.FC<CouponModalProps> = ({
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-maroon/10 text-brand-maroon shrink-0">
             <Percent size={15} />
           </span>
-          <span>Buat Kupon Promo Baru</span>
+          <span>{isEditing ? 'Edit Kupon Promo' : 'Buat Kupon Promo Baru'}</span>
         </span>
       }
       subtitle="Terbitkan kode kupon potongan harga untuk tiket acara atau transaksi kedai"
@@ -55,7 +57,7 @@ export const CouponModal: React.FC<CouponModalProps> = ({
             className="inline-flex items-center gap-2 rounded-xl bg-[#5C1D24] px-5 py-2 text-sm font-semibold text-white hover:bg-[#4A161C] transition-colors cursor-pointer disabled:opacity-60"
           >
             {isSubmitting && <Loader2 size={13} className="animate-spin" />}
-            <span>{isSubmitting ? 'Menyimpan...' : 'Simpan Kupon'}</span>
+            <span>{isSubmitting ? 'Menyimpan...' : isEditing ? 'Simpan Perubahan' : 'Simpan Kupon'}</span>
           </button>
         </div>
       }
@@ -165,6 +167,19 @@ export const CouponModal: React.FC<CouponModalProps> = ({
               </span>
             </div>
           </div>
+        </div>
+
+        {/* Target Pengguna */}
+        <div>
+          <label className="mb-1 block font-semibold text-brand-text">Berlaku Untuk <span className="text-rose-500">*</span></label>
+          <div className="grid grid-cols-3 gap-2">
+            {([['all', 'Semua Transaksi', Users], ['kedai', 'Kedai Kopi', Coffee], ['agenda', 'Agenda', CalendarDays]] as const).map(([value, label, Icon]) => (
+              <button key={value} type="button" onClick={() => onChange({ applicable_to: value })} className={`flex items-center justify-center gap-1.5 rounded-xl border p-2.5 text-xs font-semibold transition-all cursor-pointer ${formData.applicable_to === value ? 'border-brand-maroon bg-brand-maroon/10 text-brand-maroon font-bold' : 'border-brand-cream-accent bg-white text-stone-600 hover:bg-brand-cream-card'}`}>
+                <Icon size={13} /><span>{label}</span>
+              </button>
+            ))}
+          </div>
+          <p className="mt-1 text-[10px] text-brand-muted">Kupon hanya akan muncul dan dapat digunakan pada jenis transaksi yang dipilih.</p>
         </div>
 
         {/* Target Pengguna */}

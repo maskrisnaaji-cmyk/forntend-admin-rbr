@@ -1,19 +1,21 @@
 "use client";
 
 import React from 'react';
-import { Trash2, Tag, ShieldCheck, Users } from 'lucide-react';
+import { Trash2, Tag, ShieldCheck, Users, Pencil } from 'lucide-react';
 import { PromoCoupon } from './types';
 
 interface CouponListProps {
   coupons: PromoCoupon[];
   isLoading?: boolean;
   onDeleteCoupon: (coupon: PromoCoupon) => void;
+  onEditCoupon: (coupon: PromoCoupon) => void;
 }
 
 export const CouponList: React.FC<CouponListProps> = ({
   coupons,
   isLoading = false,
   onDeleteCoupon,
+  onEditCoupon,
 }) => {
   return (
     <div className="rounded-2xl border border-brand-cream-accent bg-white p-4 sm:p-5 shadow-sm">
@@ -90,6 +92,13 @@ export const CouponList: React.FC<CouponListProps> = ({
                     </p>
 
                     <div className="flex items-center gap-2 pt-0.5">
+                      <span className="inline-flex items-center rounded-full bg-brand-cream-card px-2 py-0.5 text-[9px] font-medium text-brand-maroon">
+                        {String(coupon.applicable_to || 'all').toLowerCase() === 'kedai'
+                          ? 'Khusus Kedai Kopi'
+                          : String(coupon.applicable_to || 'all').toLowerCase() === 'agenda'
+                          ? 'Khusus Agenda'
+                          : 'Semua Transaksi'}
+                      </span>
                       <span
                         className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-medium ${
                           isVerifiedOnly
@@ -118,6 +127,7 @@ export const CouponList: React.FC<CouponListProps> = ({
                     >
                       {coupon.status || 'Aktif'}
                     </span>
+                    <button type="button" onClick={() => onEditCoupon(coupon)} title="Edit Kupon Promo" className="rounded-lg p-1.5 text-brand-muted transition-colors hover:bg-brand-cream-card hover:text-brand-maroon cursor-pointer"><Pencil size={13} /></button>
                     <button
                       type="button"
                       onClick={() => onDeleteCoupon(coupon)}

@@ -26,6 +26,7 @@ export const AnggotaContent: React.FC = () => {
 
   // ─── State Modal ──────────────────────────────────────────────────────────
   const [couponModalOpen, setCouponModalOpen] = useState(false);
+  const [editingCouponId, setEditingCouponId] = useState<number | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{
     type: 'member' | 'coupon';
@@ -40,6 +41,7 @@ export const AnggotaContent: React.FC = () => {
     discount_type: 'percent',
     discount_value: '',
     target_member: 'all',
+    applicable_to: 'all',
     theme: 'maroon',
   });
 
@@ -189,13 +191,29 @@ export const AnggotaContent: React.FC = () => {
 
   // ─── Buat Kupon Promo Baru (POST /api/coupons) ─────────────────────────────
   const handleOpenCreateCoupon = () => {
+    setEditingCouponId(null);
     setNewCoupon({
       code: '',
       desc: '',
       discount_type: 'percent',
       discount_value: '',
       target_member: 'all',
+      applicable_to: 'all',
       theme: 'maroon',
+    });
+    setCouponModalOpen(true);
+  };
+
+  const handleOpenEditCoupon = (coupon: PromoCoupon) => {
+    setEditingCouponId(coupon.id);
+    setNewCoupon({
+      code: coupon.code,
+      desc: coupon.desc || coupon.description || '',
+      discount_type: coupon.discount_type === 'fixed' ? 'fixed' : 'percent',
+      discount_value: coupon.discount_value || '',
+      target_member: coupon.target_member === 'verified' ? 'verified' : 'all',
+      applicable_to: String(coupon.applicable_to).toLowerCase() === 'kedai' || String(coupon.applicable_to).toLowerCase() === 'agenda' ? String(coupon.applicable_to).toLowerCase() as 'kedai' | 'agenda' : 'all',
+      theme: coupon.theme === 'amber' ? 'amber' : 'maroon',
     });
     setCouponModalOpen(true);
   };
@@ -233,13 +251,14 @@ export const AnggotaContent: React.FC = () => {
         discount_type: newCoupon.discount_type,
         discount_value: numValue,
         target_member: newCoupon.target_member,
+        applicable_to: newCoupon.applicable_to,
         status: 'Aktif',
         theme: newCoupon.theme,
         is_active: 1,
       };
 
-      const response = await fetch(COUPONS_API_URL, {
-        method: 'POST',
+      const response = await fetch(`${COUPONS_API_URL}${editingCouponId ? `/${editingCouponId}` : ''}`, {
+        method: editingCouponId ? 'PATCH' : 'POST',
         headers: getAuthHeaders(),
         body: JSON.stringify(payload),
       });
@@ -253,7 +272,7 @@ export const AnggotaContent: React.FC = () => {
       setCouponModalOpen(false);
       setFeedbackMsg({
         type: 'success',
-        text: `Kupon promo "${cleanCode}" berhasil diterbitkan!`,
+        text: `Kupon promo "${cleanCode}" berhasil ${editingCouponId ? 'diperbarui' : 'diterbitkan'}!`,
       });
     } catch (error: any) {
       console.error('[Coupons] Create error:', error);
@@ -395,6 +414,7 @@ export const AnggotaContent: React.FC = () => {
           coupons={coupons}
           isLoading={isLoadingCoupons}
           onDeleteCoupon={handleRequestDeleteCoupon}
+          onEditCoupon={handleOpenEditCoupon}
         />
       </section>
 
@@ -403,6 +423,7 @@ export const AnggotaContent: React.FC = () => {
         <CouponModal
           isOpen={couponModalOpen}
           formData={newCoupon}
+          isEditing={editingCouponId !== null}
           isSubmitting={isSubmittingCoupon}
           onClose={() => setCouponModalOpen(false)}
           onChange={(upd) => setNewCoupon((prev) => ({ ...prev, ...upd }))}

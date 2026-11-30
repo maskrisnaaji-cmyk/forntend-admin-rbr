@@ -19,6 +19,7 @@ export interface PromoCoupon {
   discount_type?: 'percent' | 'fixed' | string;
   discount_value?: number;
   target_member?: 'all' | 'verified' | string;
+  applicable_to?: 'all' | 'kedai' | 'agenda' | string;
   is_active?: number | boolean;
   status: string;
   theme: 'maroon' | 'amber' | string;
@@ -31,5 +32,6 @@ export interface CouponFormData {
   discount_type: 'percent' | 'fixed';
   discount_value: number | string;
   target_member: 'all' | 'verified';
+  applicable_to: 'all' | 'kedai' | 'agenda';
   theme: 'maroon' | 'amber';
 }
