@@ -286,13 +286,16 @@ export const KedaiContent: React.FC = () => {
   };
 
   /**
-   * Pesanan yang masuk ke antrean aktif: HANYA yang sudah dibayar (PAID)
-   * dan belum selesai. Pesanan UNPAID/EXPIRED tidak boleh tampil di antrean.
+   * Order cash tetap ditampilkan walaupun UNPAID agar kasir dapat
+   * mengonfirmasi pelunasannya dari tab Menunggu Bayar.
    */
   const paidActiveOrders = orders.filter((o) => {
     const isPaid = o.payment_status === 'PAID';
+    const pm = (o.payment_method || o.payment_type || '').toLowerCase();
+    const isCash = ['cash', 'kasir', 'tunai', 'bayar di kasir', 'pay_at_cashier']
+      .some((method) => pm.includes(method));
     const isActive = o.status !== 'selesai';
-    return isPaid && isActive;
+    return (isPaid || (isCash && o.payment_status !== 'EXPIRED')) && isActive;
   });
 
   const filteredOrders = paidActiveOrders.filter((o) => {

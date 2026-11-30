@@ -25,6 +25,7 @@ export const PaymentDetailModal: React.FC<PaymentDetailModalProps> = ({
   const isInitialQris = pm.includes('qris');
   const isInitialVa = pm.includes('va') || pm.includes('bank') || pm.includes('transfer');
   const initialMethod = isInitialQris ? 'qris' : (isInitialVa ? 'va' : 'cash');
+  const isCashOrder = initialMethod === 'cash';
 
   const [selectedMethod, setSelectedMethod] = useState<'qris' | 'va' | 'cash'>(initialMethod);
   const [copied, setCopied] = useState(false);
@@ -77,6 +78,11 @@ export const PaymentDetailModal: React.FC<PaymentDetailModalProps> = ({
     if (!isOpen || !order) return;
 
     const calculateRemaining = () => {
+      if (isCashOrder) {
+        setRemainingSeconds(0);
+        setIsExpired(false);
+        return;
+      }
       if (order.payment_status === 'PAID') {
         setRemainingSeconds(0);
         setIsExpired(false);
@@ -101,12 +107,12 @@ export const PaymentDetailModal: React.FC<PaymentDetailModalProps> = ({
     calculateRemaining();
     const interval = setInterval(calculateRemaining, 1000);
     return () => clearInterval(interval);
-  }, [isOpen, order, effectiveExpiredAt]);
+  }, [isOpen, order, effectiveExpiredAt, isCashOrder]);
 
   if (!isOpen || !order) return null;
 
   const isPaid = order.payment_status === 'PAID';
-  const effectiveIsExpired = !isPaid && (isExpired || order.payment_status === 'EXPIRED');
+  const effectiveIsExpired = !isCashOrder && !isPaid && (isExpired || order.payment_status === 'EXPIRED');
 
   // Format MM:SS
   const minutes = Math.floor(remainingSeconds / 60);
