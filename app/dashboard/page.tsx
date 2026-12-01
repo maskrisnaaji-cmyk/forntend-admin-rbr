@@ -65,13 +65,16 @@ export default function DashboardPage() {
           }
         } catch (_) {}
 
-        // Reset tiket terjual dan omset tiket ke angka murni real-time dari transaksi lunas
+        // Gunakan data tiket terjual terbaru dari API dashboard backend
         if (payload.ticketsSold) {
+          const totalTickets = payload.ticketsSold.total !== undefined
+            ? Number(payload.ticketsSold.total)
+            : paidTicketCount;
           payload.ticketsSold = {
             ...payload.ticketsSold,
-            total: paidTicketCount,
-            formatted: `${paidTicketCount} Tiket`,
-            subtitle: `${payload.ticketsSold.activeEventsCount || 0} Event Aktif Kuota Tersedia`,
+            total: totalTickets,
+            formatted: payload.ticketsSold.formatted || `${totalTickets} Tiket`,
+            subtitle: payload.ticketsSold.subtitle || `${payload.ticketsSold.activeEventsCount || 0} Event Aktif Kuota Tersedia`,
           };
         }
 

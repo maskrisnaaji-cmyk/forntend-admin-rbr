@@ -62,9 +62,39 @@ async function fetchPaidTicketCounts(): Promise<Record<number, number>> {
 /** Map respons JSON backend → EventItem */
 function mapBackendEvent(d: any, paidTicketsMap: Record<number, number> = {}): EventItem {
   const eventId = Number(d.id);
-  // Real-time: Tiket terjual murni dari transaksi lunas (abaikan seed/dummy bawaan)
-  const bookedCount = paidTicketsMap[eventId] || 0;
-  const quota = Number(d.quota) || 0;
+
+  // Parse ticket tiers jika tersedia di d.tiers, d.presale_tiers, atau d.ticket_tiers
+  let tiers: TicketTier[] = [];
+  if (Array.isArray(d.tiers) && d.tiers.length > 0) {
+    tiers = d.tiers;
+  } else if (Array.isArray(d.presale_tiers) && d.presale_tiers.length > 0) {
+    tiers = d.presale_tiers;
+  } else if (Array.isArray(d.ticket_tiers) && d.ticket_tiers.length > 0) {
+    tiers = d.ticket_tiers;
+  }
+
+  const quota = Number(d.quota) || tiers.reduce((sum, t) => sum + Number(t.quota || 0), 0) || 0;
+
+  if (tiers.length === 0) {
+    // Fallback: Generate 3 kategori standar: Presale 1, Presale 2, Reguler
+    let basePrice = Number(d.price) || 0;
+    if (basePrice > 0 && basePrice < 1000) basePrice *= 1000;
+    const qP1 = Math.max(5, Math.floor(quota * 0.25)) || 15;
+    const qP2 = Math.max(5, Math.floor(quota * 0.35)) || 20;
+    const qReg = Math.max(1, quota - qP1 - qP2) || 15;
+    tiers = [
+      { tier_name: 'Presale 1', tier_order: 1, price: Math.round(basePrice * 0.7), quota: qP1, is_active: true },
+      { tier_name: 'Presale 2', tier_order: 2, price: Math.round(basePrice * 0.85), quota: qP2, is_active: true },
+      { tier_name: 'Reguler', tier_order: 3, price: basePrice, quota: qReg, is_active: true },
+    ];
+  }
+
+  // Gunakan total_sold dari backend jika tersedia, fallback ke booked_count atau paidTicketsMap
+  const bookedCount = d.total_sold !== undefined && d.total_sold !== null
+    ? Number(d.total_sold)
+    : (d.booked_count !== undefined && d.booked_count !== null
+      ? Number(d.booked_count)
+      : (paidTicketsMap[eventId] || 0));
   const remaining = Math.max(0, quota - bookedCount);
   const isAvailable = bookedCount < quota || quota === 0;
 
@@ -76,26 +106,6 @@ function mapBackendEvent(d: any, paidTicketsMap: Record<number, number> = {}): E
     status = 'Ditolak';
   } else if (!isAvailable || d.status === 'Tiket Penuh' || d.status === 'Penuh') {
     status = 'Tiket Penuh';
-  }
-
-  // Parse ticket tiers jika tersedia di d.presale_tiers atau d.ticket_tiers
-  let tiers: TicketTier[] = [];
-  if (Array.isArray(d.presale_tiers) && d.presale_tiers.length > 0) {
-    tiers = d.presale_tiers;
-  } else if (Array.isArray(d.ticket_tiers) && d.ticket_tiers.length > 0) {
-    tiers = d.ticket_tiers;
-  } else {
-    // Generate 3 kategori standar: Presale 1, Presale 2, Reguler
-    let basePrice = Number(d.price) || 0;
-    if (basePrice > 0 && basePrice < 1000) basePrice *= 1000;
-    const qP1 = Math.max(5, Math.floor(quota * 0.25)) || 15;
-    const qP2 = Math.max(5, Math.floor(quota * 0.35)) || 20;
-    const qReg = Math.max(1, quota - qP1 - qP2) || 15;
-    tiers = [
-      { tier_name: 'Presale 1', tier_order: 1, price: Math.round(basePrice * 0.7), quota: qP1, is_active: true },
-      { tier_name: 'Presale 2', tier_order: 2, price: Math.round(basePrice * 0.85), quota: qP2, is_active: true },
-      { tier_name: 'Reguler', tier_order: 3, price: basePrice, quota: qReg, is_active: true },
-    ];
   }
 
   let rawPrice = 0;
@@ -144,7 +154,7 @@ function mapBackendEvent(d: any, paidTicketsMap: Record<number, number> = {}): E
     sold: bookedCount,
     booked_count: bookedCount,
     quota,
-    remaining_tickets: d.active_remaining !== undefined ? Number(d.active_remaining) : remaining,
+    remaining_tickets: remaining,
     is_available: d.all_soldout ? false : isAvailable,
     status,
     status_approval: d.status_approval || (d.status === 'Menunggu Persetujuan' ? 'pending' : undefined),

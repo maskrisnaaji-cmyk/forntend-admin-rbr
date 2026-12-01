@@ -323,7 +323,9 @@ export const EventCardList: React.FC<EventCardListProps> = ({
                             ? Number(t.remaining)
                             : Math.max(0, tierQuota - tierSold);
                           const isSoldOut = t.is_soldout || tierRemaining <= 0;
-                          const isCurrent = t.is_current_active || (activeTier && (t.id ? t.id === activeTier.id : t.tier_name === activeTier.tier_name));
+                          const isCurrent = !isSoldOut && Boolean(
+                            t.is_current_active || (activeTier && (t.id ? t.id === activeTier.id : t.tier_name === activeTier.tier_name))
+                          );
 
                           return (
                             <div
