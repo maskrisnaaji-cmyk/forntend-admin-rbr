@@ -113,10 +113,19 @@ export const OrderQueue: React.FC<OrderQueueProps> = ({
       {/* Order List */}
       <div className="grid grid-cols-1 gap-4">
         {orders.map((order) => {
-          const pm = (order.payment_method || order.payment_type || '').toLowerCase();
+          const rawMethod = (order.payment_method || order.payment_type || '').trim();
+          const pm = rawMethod.toLowerCase();
           const isQris = pm.includes('qris');
-          const isVa = pm.includes('va') || pm.includes('bank') || pm.includes('transfer');
+          const isVa =
+            pm.includes('va') ||
+            pm.includes('bank') ||
+            pm.includes('transfer') ||
+            pm.includes('virtual account');
           const isCash = !isQris && !isVa;
+          const vaLabel =
+            rawMethod && !['va', 'bank_transfer'].includes(pm)
+              ? rawMethod
+              : 'Virtual Account';
           const isPaid = order.payment_status === 'PAID';
           const isExpired = order.payment_status === 'EXPIRED';
 
@@ -140,7 +149,7 @@ export const OrderQueue: React.FC<OrderQueueProps> = ({
                     </span>
                   ) : isVa ? (
                     <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-bold text-blue-700">
-                      <CreditCard size={11} /> Virtual Account
+                      <CreditCard size={11} /> {vaLabel}
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-800">
