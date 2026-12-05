@@ -5,28 +5,30 @@ import { Edit3, Plus, RefreshCw, Trash2, Table2 } from 'lucide-react';
 import { AdminModal } from '@/components/ui/AdminModal';
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000';
-type KedaiTable = { id: number; table_number: string; capacity: number; status: 'AVAILABLE' | 'OCCUPIED' };
+type KedaiTable = {
+  id: number;
+  table_number: string;
+  capacity: number;
+  status: 'kosong' | 'terisi' | 'AVAILABLE' | 'OCCUPIED';
+  occupied_by_email?: string | null;
+  occupied_by_name?: string | null;
+  occupied_since?: string | null;
+};
 
-export const TableManagement: React.FC = () => {
-  const [tables, setTables] = useState<KedaiTable[]>([]);
-  const [loading, setLoading] = useState(true);
+interface TableManagementProps {
+  tables: KedaiTable[];
+  loading: boolean;
+  onRefreshTables: () => Promise<void> | void;
+}
+
+export const TableManagement: React.FC<TableManagementProps> = ({ tables, loading, onRefreshTables }) => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<KedaiTable | null>(null);
   const [form, setForm] = useState({ table_number: '', capacity: 2 });
 
   const fetchTables = useCallback(async () => {
-    setLoading(true);
-    try {
-      const response = await fetch(`${BACKEND_URL}/api/kedai/tables`, { cache: 'no-store' });
-      const json = await response.json();
-      if (!response.ok) throw new Error(json.message);
-      setTables(json.data || []);
-    } catch (error) {
-      console.warn('Gagal memuat meja:', error);
-    } finally { setLoading(false); }
-  }, []);
-
-  useEffect(() => { fetchTables(); }, [fetchTables]);
+    await onRefreshTables();
+  }, [onRefreshTables]);
 
   const saveTable = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -39,7 +41,20 @@ export const TableManagement: React.FC = () => {
   };
 
   const toggleStatus = async (table: KedaiTable) => {
-    await fetch(`${BACKEND_URL}/api/kedai/tables/${table.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: table.status === 'AVAILABLE' ? 'OCCUPIED' : 'AVAILABLE' }) });
+    const isAvailable = table.status === 'kosong' || table.status === 'AVAILABLE';
+    if (!isAvailable) {
+      await fetch(`${BACKEND_URL}/api/kedai/tables/release`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ table_number: table.table_number }),
+      });
+    } else {
+      await fetch(`${BACKEND_URL}/api/kedai/tables/${table.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'terisi' }),
+      });
+    }
     fetchTables();
   };
 
@@ -59,9 +74,14 @@ export const TableManagement: React.FC = () => {
       <button type="button" onClick={() => openForm()} className="flex items-center gap-2 rounded-xl bg-brand-maroon px-4 py-2.5 text-xs font-bold text-white"><Plus size={16} /> Tambah Meja</button>
     </div>
     {loading ? <div className="h-32 rounded-2xl bg-brand-cream-card animate-pulse" /> : <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-      {tables.map((table) => { const available = table.status === 'AVAILABLE'; return <article key={table.id} className="rounded-2xl border border-brand-cream-accent bg-white p-4 shadow-sm">
+      {tables.map((table) => { const available = table.status === 'kosong' || table.status === 'AVAILABLE'; return <article key={table.id} className="rounded-2xl border border-brand-cream-accent bg-white p-4 shadow-sm">
         <div className="flex items-start justify-between"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-cream-card text-brand-maroon"><Table2 size={21} /></div><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${available ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>{available ? 'Kosong' : 'Terisi'}</span></div>
-        <h3 className="mt-4 text-base font-bold text-brand-text">{table.table_number}</h3><p className="text-xs text-brand-muted">Kapasitas {table.capacity} orang</p>
+        <h3 className="mt-4 text-base font-bold text-brand-text">{table.table_number}</h3>
+        <p className="text-xs text-brand-muted truncate">
+          {!available && (table.occupied_by_name || table.occupied_by_email)
+            ? (table.occupied_by_name || table.occupied_by_email)
+            : `Kapasitas ${table.capacity} orang`}
+        </p>
         <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => toggleStatus(table)} className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold ${available ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}`}>{available ? 'Tandai Terisi' : 'Kosongkan Meja'}</button><button type="button" aria-label="Edit meja" onClick={() => openForm(table)} className="rounded-lg border border-stone-200 p-1.5 text-stone-500 hover:text-brand-maroon"><Edit3 size={14} /></button><button type="button" aria-label="Hapus meja" onClick={() => deleteTable(table)} className="rounded-lg border border-stone-200 p-1.5 text-rose-500"><Trash2 size={14} /></button></div>
       </article>; })}
     </div>}

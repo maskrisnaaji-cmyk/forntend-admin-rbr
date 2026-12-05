@@ -1,9 +1,21 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { Search, Clock, AlertCircle, CheckCircle2, Pencil, Trash2, Coffee, QrCode, Coins, CreditCard, AlertTriangle } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Search, Clock, AlertCircle, CheckCircle2, Pencil, Trash2, Coffee, QrCode, Coins, CreditCard, AlertTriangle, RefreshCw, Table2, ShoppingBag } from 'lucide-react';
 import { OrderItem } from './types';
 import { formatOrderRelativeTime } from '@/lib/formatDate';
+
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000';
+
+interface AdminKedaiTable {
+  id: number;
+  table_number: string;
+  capacity: number;
+  status: 'kosong' | 'terisi' | 'AVAILABLE' | 'OCCUPIED';
+  occupied_by_email?: string | null;
+  occupied_by_name?: string | null;
+  occupied_since?: string | null;
+}
 
 interface OrderQueueProps {
   orders: OrderItem[];
@@ -17,6 +29,9 @@ interface OrderQueueProps {
   onEdit: (order: OrderItem) => void;
   onDelete: (order: OrderItem) => void;
   onOpenPaymentDetail: (order: OrderItem) => void;
+  tables: AdminKedaiTable[];
+  tablesLoading: boolean;
+  onRefreshTables: () => Promise<void> | void;
 }
 
 export const OrderQueue: React.FC<OrderQueueProps> = ({
@@ -31,8 +46,30 @@ export const OrderQueue: React.FC<OrderQueueProps> = ({
   onEdit,
   onDelete,
   onOpenPaymentDetail,
+  tables,
+  tablesLoading,
+  onRefreshTables,
 }) => {
   const [currentTime, setCurrentTime] = useState<number>(() => Date.now());
+  const [releasingTable, setReleasingTable] = useState<string | null>(null);
+
+  const handleReleaseTable = async (tableNumber: string) => {
+    setReleasingTable(tableNumber);
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/kedai/tables/release`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ table_number: tableNumber }),
+      });
+      if (res.ok) {
+        await onRefreshTables();
+      }
+    } catch (err) {
+      console.warn('Gagal mengosongkan meja:', err);
+    } finally {
+      setReleasingTable(null);
+    }
+  };
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -40,8 +77,95 @@ export const OrderQueue: React.FC<OrderQueueProps> = ({
     }, 15000);
     return () => clearInterval(timer);
   }, []);
+
   return (
     <div className="space-y-5 animate-in fade-in duration-200">
+      {/* Panel Kontrol 8 Meja Real-Time */}
+      <div className="rounded-2xl border border-brand-cream-accent bg-white p-4 shadow-sm">
+        <div className="mb-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Table2 size={16} className="text-brand-maroon" />
+            <h3 className="text-xs font-bold uppercase tracking-wider text-brand-text">
+              Panel Kontrol 8 Meja Real-Time
+            </h3>
+            {(() => {
+              const occupiedCount = tables.filter((t) => ['terisi', 'occupied'].includes(String(t.status || '').toLowerCase())).length;
+              return (
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${occupiedCount > 0 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}`}>
+                  {occupiedCount} / {tables.length || 8} Terisi
+                </span>
+              );
+            })()}
+          </div>
+          <button
+            type="button"
+            onClick={() => onRefreshTables()}
+            className="inline-flex items-center gap-1 rounded-lg border border-brand-cream-accent bg-brand-cream-card/60 px-2.5 py-1 text-[11px] font-semibold text-brand-muted hover:text-brand-maroon cursor-pointer"
+          >
+            <RefreshCw size={12} /> Refresh
+          </button>
+        </div>
+
+        {tablesLoading ? (
+          <div className="h-20 rounded-xl bg-brand-cream-card/50 animate-pulse" />
+        ) : (
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-8">
+            {tables.map((t) => {
+              const s = String(t.status).toLowerCase();
+              const isKosong = s === 'kosong' || s === 'available';
+              const occupant = t.occupied_by_name || t.occupied_by_email || '';
+              return (
+                <div
+                  key={t.id}
+                  className={`flex flex-col justify-between rounded-xl border p-2.5 transition-all ${
+                    isKosong
+                      ? 'border-emerald-200 bg-emerald-50/40'
+                      : 'border-brand-maroon/30 bg-rose-50/40'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-xs font-bold text-brand-text">{t.table_number}</span>
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          isKosong ? 'bg-emerald-500' : 'bg-brand-maroon'
+                        }`}
+                      />
+                    </div>
+                    <p
+                      className={`mt-1 text-[10px] font-semibold ${
+                        isKosong ? 'text-emerald-700' : 'text-brand-maroon'
+                      }`}
+                    >
+                      {isKosong
+                        ? 'Kosong'
+                        : t.occupied_since
+                        ? `Terisi • sejak ${t.occupied_since}`
+                        : 'Terisi'}
+                    </p>
+                    {!isKosong && occupant && (
+                      <p className="mt-0.5 truncate text-[10px] text-brand-muted" title={occupant}>
+                        {occupant}
+                      </p>
+                    )}
+                  </div>
+
+                  {!isKosong && (
+                    <button
+                      type="button"
+                      disabled={releasingTable === t.table_number}
+                      onClick={() => handleReleaseTable(t.table_number)}
+                      className="mt-2 w-full rounded-lg bg-brand-maroon px-2 py-1 text-[10px] font-bold text-white hover:bg-brand-maroon-light disabled:opacity-50 cursor-pointer"
+                    >
+                      {releasingTable === t.table_number ? 'Memproses...' : 'Kosongkan Meja'}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
       {/* Filter Status Tabs, Payment Method Tabs & Search */}
       <div className="flex flex-col gap-3.5 border-b border-brand-cream-accent pb-4">
         {/* Row 1: Filter Status Order */}
@@ -136,9 +260,17 @@ export const OrderQueue: React.FC<OrderQueueProps> = ({
             >
               <div className="space-y-1.5 flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="rounded bg-brand-maroon px-2 py-0.5 text-xs font-bold text-white shrink-0">
-                    {order.table_number || order.table}
-                  </span>
+                  {order.order_type === 'TAKE AWAY' ||
+                  (!order.table_number && !order.table) ||
+                  String(order.table_number || order.table || '').toUpperCase().includes('TAKE AWAY') ? (
+                    <span className="inline-flex items-center gap-1 rounded bg-amber-600 px-2 py-0.5 text-xs font-bold text-white shrink-0">
+                      <ShoppingBag size={11} /> TAKE AWAY
+                    </span>
+                  ) : (
+                    <span className="rounded bg-brand-maroon px-2 py-0.5 text-xs font-bold text-white shrink-0">
+                      {(order.table_number || order.table || 'MEJA').toUpperCase()}
+                    </span>
+                  )}
                   <span className="text-xs font-bold text-brand-text">#{order.id}</span>
                   <span className="text-[10px] text-brand-muted">• {formatOrderRelativeTime(order, currentTime)}</span>
 

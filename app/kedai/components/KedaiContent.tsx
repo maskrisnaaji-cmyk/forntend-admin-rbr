@@ -16,10 +16,9 @@ import { AddMenuModal } from './AddMenuModal';
 import { OrderQueue } from './OrderQueue';
 import { OrderModal } from './OrderModal';
 import { PaymentDetailModal } from './PaymentDetailModal';
-import { TableManagement } from './TableManagement';
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000';
-const ORDER_POLL_INTERVAL_MS = 5000;
+const ORDER_POLL_INTERVAL_MS = 3000;
 
 /** Mapping row dari backend → OrderItem UI
  *  Mendukung nilai order_status/status dari backend:
@@ -104,7 +103,25 @@ export const KedaiContent: React.FC = () => {
   const [ordersLoading, setOrdersLoading] = useState(true);
   const [ordersError, setOrdersError] = useState<string | null>(null);
   const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
+  const [tables, setTables] = useState<any[]>([]);
+  const [tablesLoading, setTablesLoading] = useState<boolean>(true);
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const fetchTables = useCallback(async (silent = false) => {
+    if (!silent) setTablesLoading(true);
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/kedai/tables`, { cache: 'no-store' });
+      const data = await res.json();
+      const list = Array.isArray(data) ? data : (data?.tables || data?.data || []);
+      if (res.ok) {
+        setTables(list);
+      }
+    } catch (err) {
+      console.warn('Gagal memuat status 8 meja:', err);
+    } finally {
+      if (!silent) setTablesLoading(false);
+    }
+  }, []);
 
   const fetchOrders = useCallback(async (silent = false) => {
     if (!silent) setOrdersLoading(true);
@@ -127,11 +144,15 @@ export const KedaiContent: React.FC = () => {
   // Initial load & polling setiap 5 detik
   useEffect(() => {
     fetchOrders();
-    pollingRef.current = setInterval(() => fetchOrders(true), ORDER_POLL_INTERVAL_MS);
+    fetchTables();
+    pollingRef.current = setInterval(() => {
+      fetchOrders(true);
+      fetchTables(true);
+    }, ORDER_POLL_INTERVAL_MS);
     return () => {
       if (pollingRef.current) clearInterval(pollingRef.current);
     };
-  }, [fetchOrders]);
+  }, [fetchOrders, fetchTables]);
 
   const [filter, setFilter] = useState('semua');
   const [paymentMethodFilter, setPaymentMethodFilter] = useState<string>('semua');
@@ -756,10 +777,6 @@ export const KedaiContent: React.FC = () => {
             {menuItems.length}
           </span>
         </button>
-
-        <button type="button" onClick={() => setActiveSubTab('meja')} className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all cursor-pointer ${activeSubTab === 'meja' ? 'bg-brand-maroon text-white shadow' : 'bg-white text-brand-muted border border-brand-cream-accent hover:text-brand-text'}`}>
-          <span>⚙️</span><span>Pengaturan Meja</span>
-        </button>
       </nav>
 
       {/* TAB 1: ANTREAN PESANAN (delay 200ms) */}
@@ -791,6 +808,9 @@ export const KedaiContent: React.FC = () => {
               onEdit={handleOpenEdit}
               onDelete={handleRequestDelete}
               onOpenPaymentDetail={handleOpenPaymentDetail}
+              tables={tables}
+              tablesLoading={tablesLoading}
+              onRefreshTables={fetchTables}
             />
           )}
         </section>
@@ -813,8 +833,6 @@ export const KedaiContent: React.FC = () => {
           />
         </section>
       )}
-
-      {activeSubTab === 'meja' && <TableManagement />}
 
       {/* ORDER MODALS */}
       <OrderModal

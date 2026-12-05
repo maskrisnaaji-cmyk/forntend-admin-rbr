@@ -4,6 +4,7 @@ export type KedaiPaymentMethod = 'qris' | 'va' | 'cash';
 export interface OrderItem {
   id: string;
   order_code?: string;
+  order_type?: 'DINE IN' | 'TAKE AWAY' | string;
   table: string;
   table_number?: string;
   /** Ringkasan string "2x Kopi Susu, 1x Wedang" – dari items_summary backend */
