@@ -16,6 +16,7 @@ import { AddMenuModal } from './AddMenuModal';
 import { OrderQueue } from './OrderQueue';
 import { OrderModal } from './OrderModal';
 import { PaymentDetailModal } from './PaymentDetailModal';
+import { classifyPaymentMethod, isPaidStatus } from '@/lib/formatPayment';
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000';
 const ORDER_POLL_INTERVAL_MS = 3000;
@@ -78,16 +79,16 @@ function mapOrderRow(d: any): OrderItem {
   const totalStr = d.total ||
     (d.total_price ? `Rp ${Number(d.total_price).toLocaleString('id-ID')}` : 'Rp 0');
 
-  const paymentStatusRaw = String(d.payment_status || '').toUpperCase();
+  const paymentStatusRaw = String(d.payment_status || d.transaction_status || '').toUpperCase();
   const payment_status: 'UNPAID' | 'PAID' | 'EXPIRED' =
-    paymentStatusRaw === 'PAID'
+    isPaidStatus(paymentStatusRaw)
       ? 'PAID'
       : paymentStatusRaw === 'EXPIRED'
       ? 'EXPIRED'
       : 'UNPAID';
 
-  const payment_method = d.payment_method || d.payment_type ||
-    (String(d.payment_type || d.method || '').toLowerCase().includes('qris') ? 'qris' : 'cash');
+  const rawPm = d.payment_method || d.payment_type || d.method || '';
+  const payment_method = rawPm || 'cash';
 
   return {
     id: d.order_code || d.id || '',
@@ -357,14 +358,10 @@ export const KedaiContent: React.FC = () => {
         : normalizedFilter === 'selesai'
         ? completed
         : !completed && o.status === normalizedFilter;
-    const pm = (o.payment_method || o.payment_type || '').toLowerCase();
-    const isQris = pm.includes('qris');
-    const isVa =
-      pm.includes('va') ||
-      pm.includes('bank') ||
-      pm.includes('transfer') ||
-      pm.includes('virtual account');
-    const isCash = !isQris && !isVa;
+    const pmCategory = classifyPaymentMethod(o.payment_method || o.payment_type);
+    const isQris = pmCategory === 'qris';
+    const isVa = pmCategory === 'va';
+    const isCash = pmCategory === 'cash';
     const matchPayment =
       paymentMethodFilter === 'semua'
         ? true

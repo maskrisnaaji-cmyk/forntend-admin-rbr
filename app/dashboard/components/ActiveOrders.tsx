@@ -4,6 +4,12 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Clock, Coffee } from 'lucide-react';
 import { formatOrderRelativeTime } from '@/lib/formatDate';
+import {
+  classifyPaymentMethod,
+  formatPaymentMethodLabel,
+  isPaidStatus,
+  normalizePaymentStatusLabel,
+} from '@/lib/formatPayment';
 
 export interface ActiveOrderItem {
   name: string;
@@ -38,6 +44,9 @@ interface ActiveOrdersProps {
 
 function getStatusStyle(status: string) {
   const s = status.toLowerCase();
+  if (isPaidStatus(s)) {
+    return 'bg-emerald-100 text-emerald-700';
+  }
   if (s.includes('barista') || s.includes('disiapkan') || s.includes('proses')) {
     return 'bg-amber-100 text-amber-700';
   }
@@ -116,15 +125,21 @@ export const ActiveOrders: React.FC<ActiveOrdersProps> = ({
                 <span className="text-xs font-semibold text-brand-text">
                   Order #{order.order_code}
                 </span>
-                {order.payment_method && (
-                  <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
-                    order.payment_method.toLowerCase().includes('qris')
+                {(order.payment_method || order.payment_type) && (() => {
+                  const rawPm = order.payment_method || order.payment_type;
+                  const category = classifyPaymentMethod(rawPm);
+                  const badgeClass =
+                    category === 'qris'
                       ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                      : 'bg-amber-50 text-amber-800 border border-amber-200'
-                  }`}>
-                    {order.payment_method.toLowerCase().includes('qris') ? 'QRIS' : 'Kasir'}
-                  </span>
-                )}
+                      : category === 'va'
+                      ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                      : 'bg-amber-50 text-amber-800 border border-amber-200';
+                  return (
+                    <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${badgeClass}`}>
+                      {formatPaymentMethodLabel(rawPm)}
+                    </span>
+                  );
+                })()}
                 <span className="text-[10px] text-brand-muted">• {formatOrderRelativeTime(order, currentTime)}</span>
               </div>
               <p className="text-xs text-brand-muted line-clamp-1">{order.items_summary}</p>
@@ -132,7 +147,7 @@ export const ActiveOrders: React.FC<ActiveOrdersProps> = ({
             </div>
             <div>
               <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold ${getStatusStyle(order.status)}`}>
-                <Clock size={12} /> {order.status}
+                <Clock size={12} /> {normalizePaymentStatusLabel(order.status)}
               </span>
             </div>
           </div>

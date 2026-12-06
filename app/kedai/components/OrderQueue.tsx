@@ -4,6 +4,11 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Search, Clock, AlertCircle, CheckCircle2, Pencil, Trash2, Coffee, QrCode, Coins, CreditCard, AlertTriangle, RefreshCw, Table2, ShoppingBag } from 'lucide-react';
 import { OrderItem } from './types';
 import { formatOrderRelativeTime } from '@/lib/formatDate';
+import {
+  classifyPaymentMethod,
+  formatPaymentMethodLabel,
+  isPaidStatus,
+} from '@/lib/formatPayment';
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000';
 
@@ -238,20 +243,12 @@ export const OrderQueue: React.FC<OrderQueueProps> = ({
       <div className="grid grid-cols-1 gap-4">
         {orders.map((order) => {
           const rawMethod = (order.payment_method || order.payment_type || '').trim();
-          const pm = rawMethod.toLowerCase();
-          const isQris = pm.includes('qris');
-          const isVa =
-            pm.includes('va') ||
-            pm.includes('bank') ||
-            pm.includes('transfer') ||
-            pm.includes('virtual account');
-          const isCash = !isQris && !isVa;
-          const vaLabel =
-            rawMethod && !['va', 'bank_transfer'].includes(pm)
-              ? rawMethod
-              : 'Virtual Account';
-          const isPaid = order.payment_status === 'PAID';
-          const isExpired = order.payment_status === 'EXPIRED';
+          const pmCategory = classifyPaymentMethod(rawMethod);
+          const isQris = pmCategory === 'qris';
+          const isVa = pmCategory === 'va';
+          const vaLabel = formatPaymentMethodLabel(rawMethod);
+          const isPaid = isPaidStatus(order.payment_status);
+          const isExpired = String(order.payment_status || '').toUpperCase() === 'EXPIRED';
           const completedStatuses = ['selesai', 'selesai dinikmati', 'completed', 'complete', 'done', 'finished', 'sukses', 'success'];
           const isCompleted =
             completedStatuses.includes(String(order.status || '').trim().toLowerCase()) ||

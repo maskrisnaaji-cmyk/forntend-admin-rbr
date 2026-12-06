@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { QrCode, Coins, Clock, AlertTriangle, CheckCircle2, RefreshCw, Zap, CreditCard, Copy, Check } from 'lucide-react';
 import { AdminModal } from '@/components/ui/AdminModal';
+import { classifyPaymentMethod, isPaidStatus } from '@/lib/formatPayment';
 import { OrderItem } from './types';
 
 interface PaymentDetailModalProps {
@@ -21,10 +22,7 @@ export const PaymentDetailModal: React.FC<PaymentDetailModalProps> = ({
   onPaymentSuccess,
 }) => {
   // Metode pembayaran yang didukung untuk kedai: 'qris', 'va', dan 'cash' (kasir)
-  const pm = (order?.payment_method || order?.payment_type || '').toLowerCase();
-  const isInitialQris = pm.includes('qris');
-  const isInitialVa = pm.includes('va') || pm.includes('bank') || pm.includes('transfer');
-  const initialMethod = isInitialQris ? 'qris' : (isInitialVa ? 'va' : 'cash');
+  const initialMethod = classifyPaymentMethod(order?.payment_method || order?.payment_type);
   const isCashOrder = initialMethod === 'cash';
 
   const [selectedMethod, setSelectedMethod] = useState<'qris' | 'va' | 'cash'>(initialMethod);
@@ -37,10 +35,7 @@ export const PaymentDetailModal: React.FC<PaymentDetailModalProps> = ({
   // Sync selectedMethod saat order berubah
   useEffect(() => {
     if (order) {
-      const currentPm = (order.payment_method || order.payment_type || '').toLowerCase();
-      const currentIsQris = currentPm.includes('qris');
-      const currentIsVa = currentPm.includes('va') || currentPm.includes('bank') || currentPm.includes('transfer');
-      setSelectedMethod(currentIsQris ? 'qris' : (currentIsVa ? 'va' : 'cash'));
+      setSelectedMethod(classifyPaymentMethod(order.payment_method || order.payment_type));
       setActionMessage(null);
     }
   }, [order]);
@@ -111,7 +106,7 @@ export const PaymentDetailModal: React.FC<PaymentDetailModalProps> = ({
 
   if (!isOpen || !order) return null;
 
-  const isPaid = order.payment_status === 'PAID';
+  const isPaid = isPaidStatus(order.payment_status);
   const effectiveIsExpired = !isCashOrder && !isPaid && (isExpired || order.payment_status === 'EXPIRED');
 
   // Format MM:SS
