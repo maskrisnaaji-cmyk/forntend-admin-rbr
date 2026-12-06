@@ -20,6 +20,39 @@ import { PaymentDetailModal } from './PaymentDetailModal';
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000';
 const ORDER_POLL_INTERVAL_MS = 3000;
 
+const COMPLETED_STATUS_VALUES = new Set([
+  'selesai',
+  'selesai dinikmati',
+  'completed',
+  'complete',
+  'done',
+  'finished',
+  'sukses',
+  'success',
+]);
+
+const PREPARING_STATUS_VALUES = new Set([
+  'disiapkan',
+  'sedang disiapkan',
+  'sedang dipersiapkan',
+  'sedang diproses',
+  'diproses',
+  'diantar',
+  'dalam pengantaran',
+  'siap_diambil',
+  'siap diambil',
+  'processing',
+  'paid',
+]);
+
+function isCompletedStatusValue(value?: unknown): boolean {
+  return COMPLETED_STATUS_VALUES.has(String(value ?? '').trim().toLowerCase());
+}
+
+function isOrderCompleted(order: Pick<OrderItem, 'status' | 'order_status'>): boolean {
+  return isCompletedStatusValue(order.status) || isCompletedStatusValue(order.order_status);
+}
+
 /** Mapping row dari backend → OrderItem UI
  *  Mendukung nilai order_status/status dari backend:
  *  - 'menunggu' | 'pending' | 'unpaid' | 'menunggu bayar' → 'menunggu'
@@ -27,26 +60,19 @@ const ORDER_POLL_INTERVAL_MS = 3000;
  *  - 'selesai' | 'completed' | 'done' | 'sukses' | 'success' → 'selesai'
  */
 function mapOrderRow(d: any): OrderItem {
-  const statusRaw: string = (d.order_status || d.status || 'menunggu').toLowerCase().trim();
+  const orderStatusRaw = String(d.order_status || '').toLowerCase().trim();
+  const statusFieldRaw = String(d.status || '').toLowerCase().trim();
+  const statusRaw = orderStatusRaw || statusFieldRaw || 'menunggu';
+
   let status: OrderStatus = 'menunggu';
-  if (
-    statusRaw === 'disiapkan' ||
-    statusRaw === 'sedang disiapkan' ||
-    statusRaw === 'sedang dipersiapkan' ||
-    statusRaw === 'sedang diproses' ||
-    statusRaw === 'diproses' ||
-    statusRaw === 'processing' ||
-    statusRaw === 'paid'
+  if (isCompletedStatusValue(orderStatusRaw) || isCompletedStatusValue(statusFieldRaw)) {
+    status = 'selesai';
+  } else if (
+    PREPARING_STATUS_VALUES.has(orderStatusRaw) ||
+    PREPARING_STATUS_VALUES.has(statusFieldRaw) ||
+    PREPARING_STATUS_VALUES.has(statusRaw)
   ) {
     status = 'disiapkan';
-  } else if (
-    statusRaw === 'selesai' ||
-    statusRaw === 'completed' ||
-    statusRaw === 'done' ||
-    statusRaw === 'sukses' ||
-    statusRaw === 'success'
-  ) {
-    status = 'selesai';
   }
 
   const totalStr = d.total ||
@@ -308,20 +334,29 @@ export const KedaiContent: React.FC = () => {
   };
 
   /**
-   * Order cash tetap ditampilkan walaupun UNPAID agar kasir dapat
-   * mengonfirmasi pelunasannya dari tab Menunggu Bayar.
+   * Seluruh order yang valid untuk ditampilkan di manajemen kedai
+   * (order lunas, order cash yang belum kedaluwarsa, serta riwayat order selesai).
    */
-  const paidActiveOrders = orders.filter((o) => {
+  const visibleOrders = orders.filter((o) => {
     const isPaid = o.payment_status === 'PAID';
     const pm = (o.payment_method || o.payment_type || '').toLowerCase();
     const isCash = ['cash', 'kasir', 'tunai', 'bayar di kasir', 'pay_at_cashier']
       .some((method) => pm.includes(method));
-    const isActive = o.status !== 'selesai';
-    return (isPaid || (isCash && o.payment_status !== 'EXPIRED')) && isActive;
+    return isPaid || (isCash && o.payment_status !== 'EXPIRED') || isOrderCompleted(o);
   });
 
-  const filteredOrders = paidActiveOrders.filter((o) => {
-    const matchFilter = filter === 'semua' ? true : o.status === filter;
+  // Badge pada tab Antrean Pesanan hanya menghitung order aktif (belum Selesai)
+  const activeOrders = visibleOrders.filter((o) => !isOrderCompleted(o));
+
+  const filteredOrders = visibleOrders.filter((o) => {
+    const completed = isOrderCompleted(o);
+    const normalizedFilter = filter.toLowerCase();
+    const matchFilter =
+      normalizedFilter === 'semua'
+        ? true
+        : normalizedFilter === 'selesai'
+        ? completed
+        : !completed && o.status === normalizedFilter;
     const pm = (o.payment_method || o.payment_type || '').toLowerCase();
     const isQris = pm.includes('qris');
     const isVa =
@@ -338,12 +373,15 @@ export const KedaiContent: React.FC = () => {
         : paymentMethodFilter === 'va'
         ? isVa
         : isCash;
+    const q = searchQuery.trim().toLowerCase();
     const matchSearch =
-      searchQuery.trim() === ''
+      q === ''
         ? true
-        : o.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          o.table.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          o.items.toLowerCase().includes(searchQuery.toLowerCase());
+        : o.id.toLowerCase().includes(q) ||
+          (o.order_code || '').toLowerCase().includes(q) ||
+          o.table.toLowerCase().includes(q) ||
+          (o.table_number || '').toLowerCase().includes(q) ||
+          o.items.toLowerCase().includes(q);
     return matchFilter && matchPayment && matchSearch;
   });
 
@@ -752,7 +790,7 @@ export const KedaiContent: React.FC = () => {
                 : 'bg-brand-cream-accent text-brand-text'
             }`}
           >
-            {paidActiveOrders.length}
+            {activeOrders.length}
           </span>
         </button>
 
