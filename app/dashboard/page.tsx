@@ -13,9 +13,14 @@ interface DashboardData {
   ticketsSold: TicketsSold;
   borrowedBooks: BorrowedBooks;
   totalMembers: TotalMembers;
+  total_omset_tiket?: number;
+  total_omset_gabungan?: number;
   range: string;
   totalChartOmset: number;
   totalChartOmsetFormatted: string;
+  period_omset_kedai?: number;
+  period_omset_tiket?: number;
+  period_omset_gabungan?: number;
   chartData: ChartDataPoint[];
   activeOrders: ActiveOrder[];
   eventOccupancy: EventOccupancyItem[];
@@ -92,19 +97,19 @@ export default function DashboardPage() {
           });
         }
 
-        // Koreksi chart data jika omset tiket berasal dari seed/dummy:
-        // Jika belum ada tiket lunas (paidTicketRevenue === 0), eventOmset bernilai 0
+        // Pastikan chartData menggunakan data real-time dari API dashboard (termasuk omset tiket lunas)
         if (Array.isArray(payload.chartData)) {
           payload.chartData = payload.chartData.map((pt) => {
-            const evOmset = paidTicketRevenue > 0 ? pt.eventOmset : 0;
+            const kedaiOmset = Number(pt.kedaiOmset) || 0;
+            const evOmset = Number(pt.eventOmset) || 0;
             return {
               ...pt,
+              kedaiOmset,
               eventOmset: evOmset,
-              totalOmset: (pt.kedaiOmset || 0) + evOmset,
+              totalOmset: kedaiOmset + evOmset,
             };
           });
 
-          // Perbarui total chart omset
           payload.totalChartOmset = payload.chartData.reduce((acc, pt) => acc + pt.totalOmset, 0);
           payload.totalChartOmsetFormatted = `Rp ${new Intl.NumberFormat('id-ID').format(payload.totalChartOmset)}`;
         }
@@ -159,6 +164,7 @@ export default function DashboardPage() {
             ticketsSold={data?.ticketsSold}
             borrowedBooks={data?.borrowedBooks}
             totalMembers={data?.totalMembers}
+            totalOmsetTiket={data?.total_omset_tiket}
             loading={loading && !data}
           />
         </section>
@@ -169,6 +175,9 @@ export default function DashboardPage() {
             chartData={data?.chartData ?? []}
             totalChartOmset={data?.totalChartOmset ?? 0}
             totalChartOmsetFormatted={data?.totalChartOmsetFormatted ?? "Rp 0"}
+            periodOmsetKedai={data?.period_omset_kedai}
+            periodOmsetTiket={data?.period_omset_tiket}
+            periodOmsetGabungan={data?.period_omset_gabungan}
             selectedRange={range}
             onRangeChange={handleRangeChange}
             loading={loading && !data}

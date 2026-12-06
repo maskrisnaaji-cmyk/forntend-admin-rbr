@@ -16,6 +16,9 @@ interface FinancialChartProps {
   chartData?: ChartDataPoint[];
   totalChartOmset?: number;
   totalChartOmsetFormatted?: string;
+  periodOmsetKedai?: number;
+  periodOmsetTiket?: number;
+  periodOmsetGabungan?: number;
   selectedRange?: RangeOption;
   onRangeChange?: (range: RangeOption) => void;
   loading?: boolean;
@@ -61,6 +64,11 @@ function buildAreaPath(points: { x: number; y: number }[]): string {
   return `${linePath} L ${last.x},${SVG_Y_MAX} L ${first.x},${SVG_Y_MAX} Z`;
 }
 
+function formatRupiah(value?: number): string {
+  const safeValue = Math.max(0, Math.round(Number(value) || 0));
+  return safeValue.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
 function formatRupiahShort(value: number): string {
   if (value >= 1_000_000_000) return `Rp ${(value / 1_000_000_000).toFixed(1).replace('.0', '')}M`;
   if (value >= 1_000_000) return `Rp ${(value / 1_000_000).toFixed(1).replace('.0', '')}Jt`;
@@ -70,7 +78,9 @@ function formatRupiahShort(value: number): string {
 
 export const FinancialChart: React.FC<FinancialChartProps> = ({
   chartData = [],
-  totalChartOmsetFormatted = 'Rp 0',
+  periodOmsetKedai,
+  periodOmsetTiket,
+  periodOmsetGabungan,
   selectedRange = 'month',
   onRangeChange,
   loading = false,
@@ -91,9 +101,30 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [dropdownOpen]);
 
+  const computedKedai = chartData.reduce(
+    (sum, pt) => sum + Math.max(0, Math.round(Number(pt.kedaiOmset) || 0)),
+    0
+  );
+  const computedTiket = chartData.reduce(
+    (sum, pt) => sum + Math.max(0, Math.round(Number(pt.eventOmset) || 0)),
+    0
+  );
+  const resolvedPeriodKedai =
+    periodOmsetKedai !== undefined
+      ? Math.max(0, Math.round(Number(periodOmsetKedai) || 0))
+      : computedKedai;
+  const resolvedPeriodTiket =
+    periodOmsetTiket !== undefined
+      ? Math.max(0, Math.round(Number(periodOmsetTiket) || 0))
+      : computedTiket;
+  const resolvedPeriodGabungan =
+    periodOmsetGabungan !== undefined
+      ? Math.max(0, Math.round(Number(periodOmsetGabungan) || 0))
+      : resolvedPeriodKedai + resolvedPeriodTiket;
+
   // Hitung nilai maksimum untuk normalisasi sumbu Y
-  const maxKedai = Math.max(...chartData.map((d) => d.kedaiOmset || 0), 0);
-  const maxEvent = Math.max(...chartData.map((d) => d.eventOmset || 0), 0);
+  const maxKedai = Math.max(...chartData.map((d) => Number(d.kedaiOmset) || 0), 0);
+  const maxEvent = Math.max(...chartData.map((d) => Number(d.eventOmset) || 0), 0);
   const rawMax = Math.max(maxKedai, maxEvent);
   // Default minimal max agar grafik tetap terlihat proporsional bila data 0
   const maxVal = rawMax > 0 ? rawMax * 1.15 : 100000;
@@ -106,12 +137,12 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
 
   const kedaiPoints = chartData.map((d, i) => ({
     x: xPositions[i],
-    y: toSvgY(d.kedaiOmset, maxVal),
+    y: toSvgY(Number(d.kedaiOmset) || 0, maxVal),
   }));
 
   const eventPoints = chartData.map((d, i) => ({
     x: xPositions[i],
-    y: toSvgY(d.eventOmset, maxVal),
+    y: toSvgY(Number(d.eventOmset) || 0, maxVal),
   }));
 
   // Skala sumbu Y (5 gridlines)
@@ -183,31 +214,34 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
 
       {/* Indikator Angka Ringkas & Legend */}
       <div className="mt-5 mb-6 flex flex-col gap-4 border-b border-brand-cream-accent/60 pb-5 md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-          {/* Total Omset */}
-          <div>
-            <span className="text-[11px] font-medium uppercase tracking-wider text-brand-muted">Total Omset</span>
-            <div className="mt-1 flex items-center gap-2">
-              {loading ? (
+        <div>
+          <span className="text-[11px] font-medium uppercase tracking-wider text-brand-muted">
+            Total Omset Gabungan
+          </span>
+          <div className="mt-1 flex flex-wrap items-center gap-3">
+            {loading ? (
+              <>
                 <div className="animate-pulse h-7 w-36 rounded bg-brand-cream-accent" />
-              ) : (
+                <div className="animate-pulse h-6 w-36 rounded-full bg-brand-cream-accent" />
+                <div className="animate-pulse h-6 w-36 rounded-full bg-brand-cream-accent" />
+              </>
+            ) : (
+              <>
                 <span className="text-xl sm:text-2xl font-extrabold text-brand-text">
-                  {totalChartOmsetFormatted}
+                  Rp {formatRupiah(resolvedPeriodGabungan)}
                 </span>
-              )}
-            </div>
-          </div>
-
-          <div className="hidden h-10 w-px bg-brand-cream-accent sm:block" />
-
-          {/* Periode Terpilih */}
-          <div>
-            <span className="text-[11px] font-medium uppercase tracking-wider text-brand-muted">Periode Terpilih</span>
-            <div className="mt-1 flex items-center gap-2">
-              <span className="inline-flex items-center rounded-full bg-[#FDFBF7] px-2.5 py-0.5 text-[11px] font-bold text-[#6B1D2F] border border-amber-300">
-                {RANGE_LABELS[selectedRange]}
-              </span>
-            </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#6B1D2F]/20 bg-[#6B1D2F]/10 px-2.5 py-1 text-[11px] font-semibold text-[#6B1D2F]">
+                    <span className="h-2 w-2 rounded-full bg-[#6B1D2F]" />
+                    Kedai Kopi: Rp {formatRupiah(resolvedPeriodKedai)}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800">
+                    <span className="h-2 w-2 rounded-full bg-[#D4AF37]" />
+                    Tiket Event: Rp {formatRupiah(resolvedPeriodTiket)}
+                  </span>
+                </div>
+              </>
+            )}
           </div>
         </div>
 
@@ -257,8 +291,8 @@ export const FinancialChart: React.FC<FinancialChartProps> = ({
               </defs>
 
               {/* Sumbu Y Horizontal Grid Lines & Ticks */}
-              {yTicks.map((tick) => (
-                <g key={tick.val}>
+              {yTicks.map((tick, idx) => (
+                <g key={`y-tick-${idx}`}>
                   <line
                     x1="65"
                     y1={tick.y}

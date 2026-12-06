@@ -37,7 +37,13 @@ interface DashboardStatsProps {
   ticketsSold?: TicketsSold;
   borrowedBooks?: BorrowedBooks;
   totalMembers?: TotalMembers;
+  totalOmsetTiket?: number;
   loading?: boolean;
+}
+
+function formatRupiah(amount?: number): string {
+  const safeAmount = Math.max(0, Math.round(Number(amount) || 0));
+  return safeAmount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
 
 export const DashboardStats: React.FC<DashboardStatsProps> = ({
@@ -45,6 +51,7 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({
   ticketsSold,
   borrowedBooks,
   totalMembers,
+  totalOmsetTiket = 0,
   loading = false,
 }) => {
   const skeletonClass = "animate-pulse bg-brand-cream-accent rounded h-4 w-24";
@@ -96,9 +103,16 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({
             </h2>
           )}
           {loading ? (
-            <div className={`mt-1 ${skeletonClass} w-28`} />
+            <div className={`mt-1 ${skeletonClass} w-24`} />
           ) : (
-            <span className="mt-1 block text-[10px] text-brand-muted">
+            <span className="mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold border bg-amber-50 text-amber-700 border-amber-200">
+              Omset Rp {formatRupiah(totalOmsetTiket)}
+            </span>
+          )}
+          {loading ? (
+            <div className={`mt-1.5 ${skeletonClass} w-28`} />
+          ) : (
+            <span className="mt-1.5 block text-[10px] text-brand-muted">
               {ticketsSold?.subtitle ?? '0 Event Aktif'}
             </span>
           )}
