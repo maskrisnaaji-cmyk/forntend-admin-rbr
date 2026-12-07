@@ -17,8 +17,9 @@ import { OrderQueue } from './OrderQueue';
 import { OrderModal } from './OrderModal';
 import { PaymentDetailModal } from './PaymentDetailModal';
 import { classifyPaymentMethod, isPaidStatus } from '@/lib/formatPayment';
+import { API_BASE_URL } from '@/lib/apiConfig';
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000';
+const BACKEND_URL = API_BASE_URL;
 const ORDER_POLL_INTERVAL_MS = 3000;
 
 const COMPLETED_STATUS_VALUES = new Set([

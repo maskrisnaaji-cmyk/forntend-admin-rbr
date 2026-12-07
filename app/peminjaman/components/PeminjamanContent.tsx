@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Check, Clock3, RotateCcw, X, RefreshCw } from 'lucide-react';
+import { API_BASE_URL } from '@/lib/apiConfig';
 
 type Loan = {
   id: number;
@@ -20,7 +21,7 @@ type Loan = {
   extension_days?: number;
 };
 
-const API_URL = 'http://localhost:5000/api/loans';
+const API_URL = `${API_BASE_URL}/api/loans`;
 
 const formatDate = (value: string) =>
   new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' }).format(new Date(`${value}T00:00:00`));
@@ -84,7 +85,7 @@ export const PeminjamanContent: React.FC = () => {
     }
 
     // Panggil sinkronisasi backend dan perbarui antrean pinjam
-    await fetch('http://localhost:5000/api/loans/sync').catch(() => null);
+    await fetch(`${API_BASE_URL}/api/loans/sync`).catch(() => null);
     await fetchLoans();
 
     // Trigger update data daftar buku di modul Pustaka agar status buku langsung kembali TERSEDIA

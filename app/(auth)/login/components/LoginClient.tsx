@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Coffee, Ticket, BookOpen, Sparkles } from 'lucide-react';
 import { LoginForm } from './LoginForm';
+import { API_BASE_URL } from '@/lib/apiConfig';
 
 export const LoginClient: React.FC = () => {
   const router = useRouter();
@@ -42,7 +43,7 @@ export const LoginClient: React.FC = () => {
     setIsLoading(true);
 
     try {
-      const response = await fetch('http://localhost:5000/api/auth/login', {
+      const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -90,7 +91,7 @@ export const LoginClient: React.FC = () => {
       }, 500);
     } catch (err: unknown) {
       console.error('Login error:', err);
-      setErrorMsg('Gagal terhubung ke server backend (http://localhost:5000). Pastikan server aktif.');
+      setErrorMsg(`Gagal terhubung ke server backend (${API_BASE_URL}). Pastikan server aktif.`);
       setIsLoading(false);
     }
   };

@@ -15,6 +15,7 @@ import {
   ExternalLink,
   ShoppingBag
 } from 'lucide-react';
+import { API_BASE_URL } from '@/lib/apiConfig';
 
 export interface BookResult {
   id: number;
@@ -143,7 +144,7 @@ export const GlobalSearchBar: React.FC = () => {
         
         // Fallback langsung ke Express backend jika proxy Next.js offline
         if (!res.ok) {
-          res = await fetch(`http://localhost:5000/api/search?q=${encodeURIComponent(trimmed)}`);
+          res = await fetch(`${API_BASE_URL}/api/search?q=${encodeURIComponent(trimmed)}`);
         }
 
         if (res.ok) {

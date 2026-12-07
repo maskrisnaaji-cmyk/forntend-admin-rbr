@@ -4,6 +4,7 @@ import React from 'react';
 import { ImageUp, Trash2 } from 'lucide-react';
 import { AdminModal } from '@/components/ui/AdminModal';
 import { MenuCategory, MenuItem, MenuStatus } from './types';
+import { resolveMediaUrl } from '@/lib/apiConfig';
 
 interface MenuFormData {
   id: string;
@@ -205,11 +206,7 @@ export const AddMenuModal: React.FC<AddMenuModalProps> = ({
                 {imagePreview ? (
                   <div className="relative w-full h-full flex items-center justify-center bg-stone-100">
                     <img
-                      src={
-                        imagePreview.startsWith('assets/images/')
-                          ? `/${imagePreview.replace('assets/images/', '')}`
-                          : imagePreview
-                      }
+                      src={resolveMediaUrl(imagePreview)}
                       alt="Preview foto menu"
                       className="h-full w-auto object-cover rounded-lg"
                       onError={(e) => {

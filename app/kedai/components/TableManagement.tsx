@@ -3,8 +3,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Edit3, Plus, RefreshCw, Trash2, Table2 } from 'lucide-react';
 import { AdminModal } from '@/components/ui/AdminModal';
+import { API_BASE_URL } from '@/lib/apiConfig';
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000';
+const BACKEND_URL = API_BASE_URL;
 type KedaiTable = {
   id: number;
   table_number: string;

@@ -8,6 +8,7 @@ import { BookTable } from './BookTable';
 import { BookModal } from './BookModal';
 import { DeleteBookModal } from './DeleteBookModal';
 import { getBooks, saveBook, deleteBook } from '@/lib/services/bookService';
+import { API_BASE_URL } from '@/lib/apiConfig';
 
 export const PustakaContent: React.FC = () => {
   const [books, setBooks] = useState<BookItem[]>([
@@ -138,7 +139,7 @@ export const PustakaContent: React.FC = () => {
         }).catch(() => null);
 
         if (!uploadRes || !uploadRes.ok) {
-          uploadRes = await fetch('http://localhost:5000/api/upload', {
+          uploadRes = await fetch(`${API_BASE_URL}/api/upload`, {
             method: 'POST',
             body: uploadFormData,
           }).catch(() => null);

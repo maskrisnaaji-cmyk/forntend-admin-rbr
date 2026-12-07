@@ -1,6 +1,7 @@
 import { BookItem } from '@/app/pustaka/components/types';
+import { API_BASE_URL } from '@/lib/apiConfig';
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000';
+const BACKEND_URL = API_BASE_URL;
 
 /**
  * Normalisasi data buku dari API backend ke interface BookItem

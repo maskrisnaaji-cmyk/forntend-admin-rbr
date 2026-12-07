@@ -4,6 +4,7 @@ import React from 'react';
 import { BookOpen, ImageUp, FileText, ExternalLink, X } from 'lucide-react';
 import { AdminModal } from '@/components/ui/AdminModal';
 import { BookItem } from './types';
+import { resolveMediaUrl } from '@/lib/apiConfig';
 
 interface BookModalProps {
   isOpen: boolean;
@@ -164,7 +165,7 @@ export const BookModal: React.FC<BookModalProps> = ({
             </label>
             {Boolean(currentPdfUrl) && (
               <a
-                href={currentPdfUrl}
+                href={resolveMediaUrl(currentPdfUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-maroon hover:underline"
@@ -294,7 +295,7 @@ export const BookModal: React.FC<BookModalProps> = ({
             {coverPreview ? (
               <div className="relative w-full flex justify-center py-3">
                 <img
-                  src={coverPreview.startsWith('assets/images/') ? `/${coverPreview.replace('assets/images/', '')}` : coverPreview}
+                  src={resolveMediaUrl(coverPreview)}
                   alt="Preview sampul buku"
                   className="h-36 w-24 object-cover rounded-lg shadow-md"
                   onError={(e) => {

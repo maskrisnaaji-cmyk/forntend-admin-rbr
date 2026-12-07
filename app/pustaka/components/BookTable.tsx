@@ -3,6 +3,7 @@
 import React from 'react';
 import { Trash2, BookOpen, FileText } from 'lucide-react';
 import { BookItem } from './types';
+import { resolveMediaUrl } from '@/lib/apiConfig';
 
 interface BookTableProps {
   books: BookItem[];
@@ -17,18 +18,7 @@ export const BookTable: React.FC<BookTableProps> = ({ books, onEdit, onDelete })
     setFailedImages((prev) => ({ ...prev, [code]: true }));
   };
 
-  const getImageUrl = (url?: string) => {
-    if (!url) return '';
-    // Cloud URL Vercel Blob / Full URL
-    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:') || url.startsWith('data:')) {
-      return url;
-    }
-    // Fallback path legacy
-    if (url.startsWith('assets/images/')) {
-      return `/${url.replace('assets/images/', '')}`;
-    }
-    return url;
-  };
+  const getImageUrl = (url?: string) => resolveMediaUrl(url);
 
   return (
     <div className="overflow-x-auto">
@@ -79,7 +69,7 @@ export const BookTable: React.FC<BookTableProps> = ({ books, onEdit, onDelete })
                   <div className="font-semibold text-brand-text">{buku.title}</div>
                   {(buku.efaksimili_url || buku.digital_url) && (
                     <a
-                      href={buku.efaksimili_url || buku.digital_url}
+                      href={resolveMediaUrl(buku.efaksimili_url || buku.digital_url)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-[10px] text-brand-maroon hover:underline mt-0.5"

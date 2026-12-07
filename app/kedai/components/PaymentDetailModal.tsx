@@ -5,6 +5,7 @@ import { QrCode, Coins, Clock, AlertTriangle, CheckCircle2, RefreshCw, Zap, Cred
 import { AdminModal } from '@/components/ui/AdminModal';
 import { classifyPaymentMethod, isPaidStatus } from '@/lib/formatPayment';
 import { OrderItem } from './types';
+import { API_BASE_URL } from '@/lib/apiConfig';
 
 interface PaymentDetailModalProps {
   isOpen: boolean;
@@ -13,7 +14,7 @@ interface PaymentDetailModalProps {
   onPaymentSuccess: (orderId: string) => void;
 }
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000';
+const BACKEND_URL = API_BASE_URL;
 
 export const PaymentDetailModal: React.FC<PaymentDetailModalProps> = ({
   isOpen,

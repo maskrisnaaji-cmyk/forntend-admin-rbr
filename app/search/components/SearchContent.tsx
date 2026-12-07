@@ -13,6 +13,7 @@ import {
   ArrowRight 
 } from 'lucide-react';
 import { SearchResults } from '@/components/GlobalSearchBar';
+import { API_BASE_URL } from '@/lib/apiConfig';
 
 function SearchPageInner() {
   const searchParams = useSearchParams();
@@ -41,7 +42,7 @@ function SearchPageInner() {
     try {
       let res = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}`);
       if (!res.ok) {
-        res = await fetch(`http://localhost:5000/api/search?q=${encodeURIComponent(trimmed)}`);
+        res = await fetch(`${API_BASE_URL}/api/search?q=${encodeURIComponent(trimmed)}`);
       }
       if (res.ok) {
         const data = await res.json();

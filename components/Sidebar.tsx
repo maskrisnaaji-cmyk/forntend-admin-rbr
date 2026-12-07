@@ -1,8 +1,9 @@
-﻿"use client";
+"use client";
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { API_BASE_URL } from '@/lib/apiConfig';
 import { 
   LayoutDashboard, 
   Coffee, 
@@ -31,7 +32,7 @@ type NotificationRow = {
 /** Status pembayaran yang dianggap "sudah dibayar" */
 const KEDAI_PAID_STATUSES = ['paid', 'settlement', 'capture', 'success'];
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000';
+const BACKEND_URL = API_BASE_URL;
 
 const notificationTypesByMenu: Record<string, string[]> = {
   agenda: ['event', 'agenda', 'ticket'],

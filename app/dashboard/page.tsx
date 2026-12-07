@@ -7,6 +7,7 @@ import { DashboardStats, KedaiRevenue, TicketsSold, BorrowedBooks, TotalMembers 
 import { FinancialChart, ChartDataPoint, RangeOption } from "./components/dataanalis";
 import { ActiveOrders, ActiveOrder } from "./components/ActiveOrders";
 import { EventOccupancy, EventOccupancyItem } from "./components/EventOccupancy";
+import { API_BASE_URL } from "@/lib/apiConfig";
 
 interface DashboardData {
   kedaiRevenue: KedaiRevenue;
@@ -26,7 +27,7 @@ interface DashboardData {
   eventOccupancy: EventOccupancyItem[];
 }
 
-const API_BASE = "http://localhost:5000";
+const API_BASE = API_BASE_URL;
 const POLL_INTERVAL = 6000; // 6 detik
 
 export default function DashboardPage() {

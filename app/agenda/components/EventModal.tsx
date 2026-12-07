@@ -5,6 +5,7 @@ import { ImageUp } from 'lucide-react';
 import { AdminModal } from '@/components/ui/AdminModal';
 import { EventItem } from './types';
 import { normalizeDateToISO } from '@/lib/formatDate';
+import { resolveMediaUrl } from '@/lib/apiConfig';
 
 interface EventModalProps {
   isOpen: boolean;
@@ -413,11 +414,7 @@ export const EventModal: React.FC<EventModalProps> = ({
               {displayImage ? (
                 <div className="flex items-center gap-2 w-full justify-between">
                   <img
-                    src={
-                      displayImage.startsWith('assets/images/')
-                        ? `/${displayImage.replace('assets/images/', '')}`
-                        : displayImage
-                    }
+                    src={resolveMediaUrl(displayImage)}
                     alt="Preview"
                     className="h-6 w-10 object-cover rounded shrink-0"
                     onError={(e) => {

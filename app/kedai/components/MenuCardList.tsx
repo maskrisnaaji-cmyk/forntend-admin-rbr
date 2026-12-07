@@ -5,6 +5,7 @@ import { formatRupiah } from '@/lib/formatCurrency';
 import React from 'react';
 import { Coffee, Tag, Check, PackageX, Pencil, Trash2 } from 'lucide-react';
 import { MenuItem } from './types';
+import { resolveMediaUrl } from '@/lib/apiConfig';
 
 interface MenuCardListProps {
   items: MenuItem[];
@@ -25,18 +26,7 @@ export const MenuCardList: React.FC<MenuCardListProps> = ({
     setFailedImages((prev) => ({ ...prev, [id]: true }));
   };
 
-  const getImageUrl = (url?: string) => {
-    if (!url) return '';
-    // Cloud URL Vercel Blob / Full URL
-    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:') || url.startsWith('data:')) {
-      return url;
-    }
-    // Fallback path legacy
-    if (url.startsWith('assets/images/')) {
-      return `/${url.replace('assets/images/', '')}`;
-    }
-    return url;
-  };
+  const getImageUrl = (url?: string) => resolveMediaUrl(url);
 
   // Menggunakan formatRupiah terstandarisasi dari @/lib/formatCurrency
 

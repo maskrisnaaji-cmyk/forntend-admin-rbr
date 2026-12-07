@@ -9,8 +9,9 @@ import {
   formatPaymentMethodLabel,
   isPaidStatus,
 } from '@/lib/formatPayment';
+import { API_BASE_URL } from '@/lib/apiConfig';
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000';
+const BACKEND_URL = API_BASE_URL;
 
 interface AdminKedaiTable {
   id: number;

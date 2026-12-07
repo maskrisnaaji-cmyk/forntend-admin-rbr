@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { API_BASE_URL } from '@/lib/apiConfig';
 import { 
   User, 
   KeyRound, 
@@ -68,7 +69,7 @@ export const ForgotForm: React.FC = () => {
     setIsLoading(true);
 
     try {
-      const response = await fetch('http://localhost:5000/api/auth/verify-reset-identity', {
+      const response = await fetch(`${API_BASE_URL}/api/auth/verify-reset-identity`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -94,7 +95,7 @@ export const ForgotForm: React.FC = () => {
       setErrorMsg('');
     } catch (err) {
       console.error('Verification error:', err);
-      setErrorMsg('Gagal terhubung ke server backend (http://localhost:5000). Pastikan server aktif.');
+      setErrorMsg(`Gagal terhubung ke server backend (${API_BASE_URL}). Pastikan server aktif.`);
     } finally {
       setIsLoading(false);
     }
@@ -126,7 +127,7 @@ export const ForgotForm: React.FC = () => {
     setIsLoading(true);
 
     try {
-      const response = await fetch('http://localhost:5000/api/auth/reset-password', {
+      const response = await fetch(`${API_BASE_URL}/api/auth/reset-password`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -153,7 +154,7 @@ export const ForgotForm: React.FC = () => {
       setErrorMsg('');
     } catch (err) {
       console.error('Reset password error:', err);
-      setErrorMsg('Gagal terhubung ke server backend (http://localhost:5000). Pastikan server aktif.');
+      setErrorMsg(`Gagal terhubung ke server backend (${API_BASE_URL}). Pastikan server aktif.`);
     } finally {
       setIsLoading(false);
     }

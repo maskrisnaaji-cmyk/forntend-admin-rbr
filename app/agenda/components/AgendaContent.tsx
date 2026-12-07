@@ -7,8 +7,9 @@ import { EventCardList } from './EventCardList';
 import { EventModal } from './EventModal';
 import { DeleteEventModal } from './DeleteEventModal';
 import { normalizeDateToISO } from '@/lib/formatDate';
+import { API_BASE_URL } from '@/lib/apiConfig';
 
-const BACKEND_URL = 'http://localhost:5000';
+const BACKEND_URL = API_BASE_URL;
 const POLL_INTERVAL_MS = 10_000; // 10 detik
 
 /** Status pembayaran yang dianggap lunas */

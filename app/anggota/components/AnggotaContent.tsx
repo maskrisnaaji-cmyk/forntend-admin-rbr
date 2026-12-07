@@ -7,9 +7,10 @@ import { MemberList } from './MemberList';
 import { CouponList } from './CouponList';
 import { CouponModal } from './CouponModal';
 import { DeleteConfirmationModal } from './DeleteConfirmationModal';
+import { API_BASE_URL } from '@/lib/apiConfig';
 
-const USERS_API_URL = 'http://localhost:5000/api/users';
-const COUPONS_API_URL = 'http://localhost:5000/api/coupons';
+const USERS_API_URL = `${API_BASE_URL}/api/users`;
+const COUPONS_API_URL = `${API_BASE_URL}/api/coupons`;
 
 export const AnggotaContent: React.FC = () => {
   // ─── State Data (Tanpa Dummy Statis) ──────────────────────────────────────

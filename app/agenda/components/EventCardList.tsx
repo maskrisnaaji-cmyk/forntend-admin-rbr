@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Calendar, MapPin, Users, Ticket, Pencil, Trash2, Check, X as XIcon, User } from 'lucide-react';
 import { EventItem } from './types';
 import { formatISODateToIndonesian } from '@/lib/formatDate';
+import { resolveMediaUrl } from '@/lib/apiConfig';
 
 /**
  * Format harga tiket untuk kartu agenda secara utuh:
@@ -98,18 +99,14 @@ export const EventCardList: React.FC<EventCardListProps> = ({
   const resolveEventImage = (event: EventItem) => {
     const raw = event.image?.trim();
     if (raw && !failedImages[event.id]) {
-      if (
-        raw.startsWith('http://') ||
-        raw.startsWith('https://') ||
-        raw.startsWith('blob:') ||
-        raw.startsWith('data:')
-      ) {
-        return raw;
-      }
-      if (raw.startsWith('assets/images/')) {
-        return `/${raw.replace('assets/images/', '')}`;
-      }
-      return raw.startsWith('/') ? raw : `/${raw}`;
+      const resolved = resolveMediaUrl(raw);
+      return resolved.startsWith('http://') ||
+        resolved.startsWith('https://') ||
+        resolved.startsWith('blob:') ||
+        resolved.startsWith('data:') ||
+        resolved.startsWith('/')
+        ? resolved
+        : `/${resolved}`;
     }
 
     // Fallback: tebak dari judul/tanggal (kompatibel dengan asset mobile)
